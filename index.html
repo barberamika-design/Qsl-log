@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="ca" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>QSL LOG · DX • 59 • QTH</title>
+  <link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" href="./icon.png" />
+<link rel="apple-touch-icon" href="./icon.png" />
+
+  <script>
+    (function() {
+      function addCss(href) {
+        var l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = href;
+        document.head.appendChild(l);
+      }
+      addCss("https://fonts.googleapis.com" + "/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@600;700;800&display=swap");
+      addCss("https://unpkg.com" + "/maplibre-gl@4.7.1/dist/maplibre-gl.css");
+    })();
+  </script>
+
+  <script>
+    document.write('<scr' + 'ipt src="' + 'https://cdn.tailwindcss' + '.com' + '"><\/scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="' + 'https://unpkg.com' + '/maplibre-gl@4.7.1/dist/maplibre-gl.js' + '"><\/scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="' + 'https://unpkg.com' + '/tesseract.js@5.1.1/dist/tesseract.min.js' + '"><\/scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="' + 'https://unpkg.com' + '/react@18/umd/react.production.min.js' + '"><\/scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="' + 'https://unpkg.com' + '/react-dom@18/umd/react-dom.production.min.js' + '"><\/scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="' + 'https://unpkg.com' + '/@babel/standalone/babel.min.js' + '"><\/scr' + 'ipt>');
+  </script>
+
+  <style>
+    :root {
+      --bg: #0a0a0b;
+      --surface: #121215;
+      --surface-2: #19191e;
+      --surface-3: #222229;
+      --border: #27272f;
+      --border-2: #363642;
+      --text: #f4f4f6;
+      --muted: #9898a6;
+      --muted-2: #686876;
+      --accent: #FFD60A;
+      --accent-glow: rgba(255, 214, 10, 0.32);
+      --success: #4ADE80;
+      --safe-area-inset-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      overflow-x: hidden;
+    }
+
+    .display {
+      font-family: 'Syne', sans-serif;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .qsl-pattern {
+      background-image: radial-gradient(rgba(255, 214, 10, 0.14) 1px, transparent 1px),
+                        radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 20px 20px;
+      background-position: 0 0, 10px 10px;
+    }
+
+    .pulse-dot {
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes slideInForm {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .shimmer {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmerAnim 1.4s infinite;
+    }
+
+    @keyframes shimmerAnim {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .maplibregl-ctrl-attrib {
+      background: rgba(10, 10, 11, 0.75) !important;
+      color: #888 !important;
+      font-size: 10px !important;
+    }
+    .maplibregl-ctrl-attrib a {
+      color: #aaa !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef, Fragment } = React;
+
+    // Icona SVG integrat
+const APP_ICON = "./icon.png";
+
+    // Constants de Modes i Bandes
+    const MODES_LIST = ["CW", "SSB", "FT8"];
+    const BANDS_LIST = ["3.5", "7", "10", "14", "18", "21", "24", "28"];
+
+    // Base de dades IndexedDB (emmagatzematge il·limitat)
+    const DB_NAME = "QSL_LOG_DB";
+    const DB_VERSION = 1;
+    const STORE_NAME = "qsl_cards";
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: "_recordId" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbGetAll() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const list = req.result || [];
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          resolve(list);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPut(item) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(item);
+        tx.oncomplete = () => resolve(item);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbDelete(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbReplaceAll(items) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        store.clear();
+        items.forEach((it) => store.put(it));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // Banderes Emoji i Components
+    function codeToFlagEmoji(code) {
+      if (!code || code.length !== 2) return "🏳️";
+      const up = code.toUpperCase();
+      try {
+        return String.fromCodePoint(127397 + up.charCodeAt(0)) + String.fromCodePoint(127397 + up.charCodeAt(1));
+      } catch {
+        return up;
+      }
+    }
+
+    const COUNTRIES = [
+      { name: "Afganistan", code: "AF" }, { name: "Albània", code: "AL" }, { name: "Alemanya", code: "DE" },
+      { name: "Andorra", code: "AD" }, { name: "Angola", code: "AO" }, { name: "Argentina", code: "AR" },
+      { name: "Armènia", code: "AM" }, { name: "Austràlia", code: "AU" }, { name: "Àustria", code: "AT" },
+      { name: "Azerbaidjan", code: "AZ" }, { name: "Bahames", code: "BS" }, { name: "Bahrain", code: "BH" },
+      { name: "Bangladesh", code: "BD" }, { name: "Barbados", code: "BB" }, { name: "Bèlgica", code: "BE" },
+      { name: "Belize", code: "BZ" }, { name: "Benín", code: "BJ" }, { name: "Bhutan", code: "BT" },
+      { name: "Bolívia", code: "BO" }, { name: "Bòsnia", code: "BA" }, { name: "Botswana", code: "BW" },
+      { name: "Brasil", code: "BR" }, { name: "Brunei", code: "BN" }, { name: "Bulgària", code: "BG" },
+      { name: "Burkina Faso", code: "BF" }, { name: "Burundi", code: "BI" }, { name: "Cambodja", code: "KH" },
+      { name: "Camerun", code: "CM" }, { name: "Canadà", code: "CA" }, { name: "Xile", code: "CL" },
+      { name: "Xina", code: "CN" }, { name: "Xipre", code: "CY" }, { name: "Colòmbia", code: "CO" },
+      { name: "Comores", code: "KM" }, { name: "Congo", code: "CG" }, { name: "Corea del Sud", code: "KR" },
+      { name: "Corea del Nord", code: "KP" }, { name: "Costa Rica", code: "CR" }, { name: "Croàcia", code: "HR" },
+      { name: "Cuba", code: "CU" }, { name: "Dinamarca", code: "DK" }, { name: "Djibouti", code: "DJ" },
+      { name: "Dominica", code: "DM" }, { name: "Equador", code: "EC" }, { name: "Egipte", code: "EG" },
+      { name: "El Salvador", code: "SV" }, { name: "Emirats Àrabs", code: "AE" }, { name: "Eritrea", code: "ER" },
+      { name: "Eslovàquia", code: "SK" }, { name: "Eslovènia", code: "SI" }, { name: "Espanya", code: "ES" },
+      { name: "Estats Units", code: "US" }, { name: "Estònia", code: "EE" }, { name: "Etiòpia", code: "ET" },
+      { name: "Fiji", code: "FJ" }, { name: "Filipines", code: "PH" }, { name: "Finlàndia", code: "FI" },
+      { name: "França", code: "FR" }, { name: "Gabon", code: "GA" }, { name: "Gàmbia", code: "GM" },
+      { name: "Geòrgia", code: "GE" }, { name: "Ghana", code: "GH" }, { name: "Grècia", code: "GR" },
+      { name: "Guatemala", code: "GT" }, { name: "Guinea", code: "GN" }, { name: "Haití", code: "HT" },
+      { name: "Hondures", code: "HN" }, { name: "Hongria", code: "HU" }, { name: "Índia", code: "IN" },
+      { name: "Indonèsia", code: "ID" }, { name: "Iran", code: "IR" }, { name: "Iraq", code: "IQ" },
+      { name: "Irlanda", code: "IE" }, { name: "Islàndia", code: "IS" }, { name: "Israel", code: "IL" },
+      { name: "Itàlia", code: "IT" }, { name: "Jamaica", code: "JM" }, { name: "Japó", code: "JP" },
+      { name: "Jordània", code: "JO" }, { name: "Kazakhstan", code: "KZ" }, { name: "Kenya", code: "KE" },
+      { name: "Kuwait", code: "KW" }, { name: "Letònia", code: "LV" }, { name: "Líban", code: "LB" },
+      { name: "Libèria", code: "LR" }, { name: "Líbia", code: "LY" }, { name: "Lituània", code: "LT" },
+      { name: "Luxemburg", code: "LU" }, { name: "Malàisia", code: "MY" }, { name: "Malawi", code: "MW" },
+      { name: "Maldives", code: "MV" }, { name: "Malta", code: "MT" }, { name: "Marroc", code: "MA" },
+      { name: "Maurici", code: "MU" }, { name: "Mèxic", code: "MX" }, { name: "Moçambic", code: "MZ" },
+      { name: "Moldàvia", code: "MD" }, { name: "Mònaco", code: "MC" }, { name: "Mongòlia", code: "MN" },
+      { name: "Montenegro", code: "ME" }, { name: "Myanmar", code: "MM" }, { name: "Namíbia", code: "NA" },
+      { name: "Nepal", code: "NP" }, { name: "Nicaragua", code: "NI" }, { name: "Níger", code: "NE" },
+      { name: "Nigèria", code: "NG" }, { name: "Noruega", code: "NO" }, { name: "Nova Zelanda", code: "NZ" },
+      { name: "Oman", code: "OM" }, { name: "Països Baixos", code: "NL" }, { name: "Pakistan", code: "PK" },
+      { name: "Panamà", code: "PA" }, { name: "Papua Nova Guinea", code: "PG" }, { name: "Paraguai", code: "PY" },
+      { name: "Perú", code: "PE" }, { name: "Polònia", code: "PL" }, { name: "Portugal", code: "PT" },
+      { name: "Qatar", code: "QA" }, { name: "Regne Unit", code: "GB" }, { name: "Rep. Txeca", code: "CZ" },
+      { name: "Romania", code: "RO" }, { name: "Rússia", code: "RU" }, { name: "Ruanda", code: "RW" },
+      { name: "Senegal", code: "SN" }, { name: "Sèrbia", code: "RS" }, { name: "Singapur", code: "SG" },
+      { name: "Síria", code: "SY" }, { name: "Somàlia", code: "SO" }, { name: "Sri Lanka", code: "LK" },
+      { name: "Sud-àfrica", code: "ZA" }, { name: "Suècia", code: "SE" }, { name: "Suïssa", code: "CH" },
+      { name: "Tailàndia", code: "TH" }, { name: "Taiwan", code: "TW" }, { name: "Tanzània", code: "TZ" },
+      { name: "Togo", code: "TG" }, { name: "Trinidad i Tobago", code: "TT" }, { name: "Tunísia", code: "TN" },
+      { name: "Turkmenistan", code: "TM" }, { name: "Turquia", code: "TR" }, { name: "Ucraïna", code: "UA" },
+      { name: "Uganda", code: "UG" }, { name: "Uruguai", code: "UY" }, { name: "Uzbekistan", code: "UZ" },
+      { name: "Veneçuela", code: "VE" }, { name: "Vietnam", code: "VN" }, { name: "Iemen", code: "YE" },
+      { name: "Zambia", code: "ZM" }, { name: "Zimbabwe", code: "ZW" }
+    ];
+
+    const COORDS = {
+      Afganistan: { lat: 33.94, lng: 67.71 }, Albània: { lat: 41.15, lng: 20.17 }, Alemanya: { lat: 52.52, lng: 13.40 },
+      Andorra: { lat: 42.51, lng: 1.52 }, Angola: { lat: -11.20, lng: 17.87 }, Argentina: { lat: -34.60, lng: -58.38 },
+      Armènia: { lat: 40.07, lng: 45.04 }, Austràlia: { lat: -25.27, lng: 133.78 }, Àustria: { lat: 47.52, lng: 14.55 },
+      Azerbaidjan: { lat: 40.14, lng: 47.58 }, Bahames: { lat: 25.03, lng: -77.40 }, Bahrain: { lat: 26.07, lng: 50.56 },
+      Bangladesh: { lat: 23.68, lng: 90.36 }, Barbados: { lat: 13.19, lng: -59.54 }, Bèlgica: { lat: 50.50, lng: 4.47 },
+      Belize: { lat: 17.19, lng: -88.50 }, Benín: { lat: 9.31, lng: 2.32 }, Bhutan: { lat: 27.51, lng: 90.43 },
+      Bolívia: { lat: -16.29, lng: -63.59 }, Bòsnia: { lat: 43.92, lng: 17.68 }, Botswana: { lat: -22.33, lng: 24.68 },
+      Brasil: { lat: -14.24, lng: -51.93 }, Brunei: { lat: 4.54, lng: 114.73 }, Bulgària: { lat: 42.73, lng: 25.49 },
+      "Burkina Faso": { lat: 12.24, lng: -1.56 }, Burundi: { lat: -3.37, lng: 29.92 }, Cambodja: { lat: 12.57, lng: 104.99 },
+      Camerun: { lat: 7.37, lng: 12.35 }, Canadà: { lat: 56.13, lng: -106.35 }, Xile: { lat: -35.68, lng: -71.54 },
+      Xina: { lat: 35.86, lng: 104.20 }, Xipre: { lat: 35.13, lng: 33.43 }, Colòmbia: { lat: 4.57, lng: -74.30 },
+      Comores: { lat: -11.88, lng: 43.87 }, Congo: { lat: -0.23, lng: 15.83 }, "Corea del Sud": { lat: 35.91, lng: 127.77 },
+      "Corea del Nord": { lat: 40.34, lng: 127.51 }, "Costa Rica": { lat: 9.75, lng: -83.75 }, Croàcia: { lat: 45.10, lng: 15.20 },
+      Cuba: { lat: 21.52, lng: -77.78 }, Dinamarca: { lat: 56.26, lng: 9.50 }, Djibouti: { lat: 11.83, lng: 42.59 },
+      Dominica: { lat: 15.41, lng: -61.37 }, Equador: { lat: -1.83, lng: -78.18 }, Egipte: { lat: 26.82, lng: 30.80 },
+      "El Salvador": { lat: 13.79, lng: -88.90 }, "Emirats Àrabs": { lat: 23.42, lng: 53.85 }, Eritrea: { lat: 15.18, lng: 39.78 },
+      Eslovàquia: { lat: 48.67, lng: 19.70 }, Eslovènia: { lat: 46.15, lng: 15.00 }, Espanya: { lat: 40.46, lng: -3.75 },
+      "Estats Units": { lat: 39.83, lng: -98.58 }, USA: { lat: 39.83, lng: -98.58 }, Estònia: { lat: 58.60, lng: 25.01 },
+      Etiòpia: { lat: 9.15, lng: 40.49 }, Fiji: { lat: -17.71, lng: 178.07 }, Filipines: { lat: 12.88, lng: 121.77 },
+      Finlàndia: { lat: 61.92, lng: 25.75 }, França: { lat: 46.23, lng: 2.21 }, Gabon: { lat: -0.80, lng: 11.61 },
+      Gàmbia: { lat: 13.44, lng: -15.31 }, Geòrgia: { lat: 42.32, lng: 43.36 }, Ghana: { lat: 7.95, lng: -1.02 },
+      Grècia: { lat: 39.07, lng: 21.82 }, Guatemala: { lat: 15.78, lng: -90.23 }, Guinea: { lat: 9.95, lng: -9.70 },
+      Haití: { lat: 18.97, lng: -72.29 }, Hondures: { lat: 15.20, lng: -86.24 }, Hongria: { lat: 47.16, lng: 19.50 },
+      Índia: { lat: 20.59, lng: 78.96 }, Indonèsia: { lat: -0.79, lng: 113.92 }, Iran: { lat: 32.43, lng: 53.69 },
+      Iraq: { lat: 33.22, lng: 43.68 }, Irlanda: { lat: 53.14, lng: -7.69 }, Islàndia: { lat: 64.96, lng: -19.02 },
+      Israel: { lat: 31.05, lng: 34.85 }, Itàlia: { lat: 41.87, lng: 12.57 }, Jamaica: { lat: 18.11, lng: -77.30 },
+      Japó: { lat: 35.68, lng: 139.65 }, Jordània: { lat: 30.59, lng: 36.24 }, Kazakhstan: { lat: 48.02, lng: 66.92 },
+      Kenya: { lat: -0.02, lng: 37.91 }, Kuwait: { lat: 29.31, lng: 47.48 }, Letònia: { lat: 56.88, lng: 24.60 },
+      Líban: { lat: 33.85, lng: 35.86 }, Libèria: { lat: 6.43, lng: -9.43 }, Líbia: { lat: 26.34, lng: 17.23 },
+      Lituània: { lat: 55.17, lng: 23.88 }, Luxemburg: { lat: 49.82, lng: 6.13 }, Malàisia: { lat: 4.21, lng: 101.98 },
+      Malawi: { lat: -13.25, lng: 34.30 }, Maldives: { lat: 3.20, lng: 73.22 }, Malta: { lat: 35.94, lng: 14.38 },
+      Marroc: { lat: 31.79, lng: -7.09 }, Maurici: { lat: -20.35, lng: 57.55 }, Mèxic: { lat: 23.63, lng: -102.55 },
+      Moçambic: { lat: -18.67, lng: 35.53 }, Moldàvia: { lat: 47.41, lng: 28.37 }, Mònaco: { lat: 43.75, lng: 7.41 },
+      Mongòlia: { lat: 46.86, lng: 103.85 }, Montenegro: { lat: 42.71, lng: 19.37 }, Myanmar: { lat: 21.91, lng: 95.96 },
+      Namíbia: { lat: -22.96, lng: 18.49 }, Nepal: { lat: 28.39, lng: 84.12 }, Nicaragua: { lat: 12.87, lng: -85.21 },
+      Níger: { lat: 17.61, lng: 8.08 }, Nigèria: { lat: 9.08, lng: 8.68 }, Noruega: { lat: 60.47, lng: 8.47 },
+      "Nova Zelanda": { lat: -40.90, lng: 174.89 }, Oman: { lat: 21.51, lng: 55.92 }, "Països Baixos": { lat: 52.13, lng: 5.29 },
+      Pakistan: { lat: 30.38, lng: 69.35 }, Panamà: { lat: 8.54, lng: -80.78 }, "Papua Nova Guinea": { lat: -6.31, lng: 143.96 },
+      Paraguai: { lat: -23.44, lng: -58.44 }, Perú: { lat: -9.19, lng: -75.02 }, Polònia: { lat: 51.92, lng: 19.15 },
+      Portugal: { lat: 39.40, lng: -8.22 }, Qatar: { lat: 25.35, lng: 51.18 }, "Regne Unit": { lat: 55.38, lng: -3.44 },
+      "Rep. Txeca": { lat: 49.82, lng: 15.47 }, Romania: { lat: 45.94, lng: 24.97 }, Rússia: { lat: 61.52, lng: 105.32 },
+      Ruanda: { lat: -1.94, lng: 29.87 }, Senegal: { lat: 14.50, lng: -14.45 }, Sèrbia: { lat: 44.02, lng: 21.01 },
+      Singapur: { lat: 1.35, lng: 103.82 }, Síria: { lat: 34.80, lng: 39.00 }, Somàlia: { lat: 5.15, lng: 46.20 },
+      "Sri Lanka": { lat: 7.87, lng: 80.77 }, "Sud-àfrica": { lat: -30.56, lng: 22.94 }, Suècia: { lat: 60.13, lng: 18.64 },
+      Suïssa: { lat: 46.82, lng: 8.23 }, Tailàndia: { lat: 15.87, lng: 100.99 }, Taiwan: { lat: 23.70, lng: 120.96 },
+      Tanzània: { lat: -6.37, lng: 34.89 }, Togo: { lat: 8.62, lng: 0.82 }, "Trinidad i Tobago": { lat: 10.69, lng: -61.22 },
+      Tunísia: { lat: 33.89, lng: 9.54 }, Turkmenistan: { lat: 38.97, lng: 59.56 }, Turquia: { lat: 38.96, lng: 35.24 },
+      Ucraïna: { lat: 48.38, lng: 31.17 }, Uganda: { lat: 1.37, lng: 32.29 }, Uruguai: { lat: -32.52, lng: -55.77 },
+      Uzbekistan: { lat: 41.38, lng: 64.59 }, Veneçuela: { lat: 6.42, lng: -66.59 }, Vietnam: { lat: 14.06, lng: 108.28 },
+      Iemen: { lat: 15.55, lng: 48.52 }, Zambia: { lat: -13.13, lng: 27.85 }, Zimbabwe: { lat: -19.02, lng: 29.15 }
+    };
+    const PREFIX_DATA = [
+      { pais: "Afganistan", prefixes: ["YA", "T6"] }, { pais: "Albània", prefixes: ["ZA"] },
+      { pais: "Alemanya", prefixes: ["DL", "DA", "DB", "DC", "DD", "DE", "DF", "DG", "DH", "DI", "DJ", "DK", "DM", "DN", "DO", "DP", "DQ", "DR"] },
+      { pais: "Andorra", prefixes: ["C3"] }, { pais: "Angola", prefixes: ["D2", "D3"] },
+      { pais: "Argentina", prefixes: ["AY", "AZ", "LO", "LP", "LQ", "LR", "LS", "LT", "LU", "LV", "LW"] },
+      { pais: "Armènia", prefixes: ["EK"] }, { pais: "Austràlia", prefixes: ["VK", "AX", "VI", "VJ", "VL", "VM", "VN"] },
+      { pais: "Àustria", prefixes: ["OE"] }, { pais: "Azerbaidjan", prefixes: ["4J", "4K"] },
+      { pais: "Bahames", prefixes: ["C6"] }, { pais: "Bahrain", prefixes: ["A9"] },
+      { pais: "Bangladesh", prefixes: ["S2", "S3"] }, { pais: "Barbados", prefixes: ["8P"] },
+      { pais: "Bèlgica", prefixes: ["ON", "OO", "OP", "OQ", "OR", "OS", "OT"] },
+      { pais: "Belize", prefixes: ["V3"] }, { pais: "Benín", prefixes: ["TY"] },
+      { pais: "Bhutan", prefixes: ["A5"] }, { pais: "Bolívia", prefixes: ["CP"] },
+      { pais: "Bòsnia", prefixes: ["E7"] }, { pais: "Botswana", prefixes: ["A2"] },
+      { pais: "Brasil", prefixes: ["PP", "PQ", "PR", "PS", "PT", "PU", "PV", "PW", "PX", "PY", "ZV", "ZW", "ZX", "ZY", "ZZ"] },
+      { pais: "Brunei", prefixes: ["V8"] }, { pais: "Bulgària", prefixes: ["LZ"] },
+      { pais: "Burkina Faso", prefixes: ["XT"] }, { pais: "Burundi", prefixes: ["9U"] },
+      { pais: "Cambodja", prefixes: ["XU"] }, { pais: "Camerun", prefixes: ["TJ"] },
+      { pais: "Canadà", prefixes: ["VE", "VA", "VO", "VY", "VC", "VD", "VF", "VG", "VX"] },
+      { pais: "Xile", prefixes: ["CA", "CB", "CC", "CD", "CE", "XQ", "XR"] },
+      { pais: "Xina", prefixes: ["3H", "3I", "3J", "3K", "3L", "3M", "3N", "3O", "3P", "3Q", "3R", "3S", "3T", "3U", "BA", "BB", "BC", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BK", "BL", "BM", "BN", "BO", "BP", "BQ", "BR", "BS", "BT", "BU", "BZ", "B"] },
+      { pais: "Xipre", prefixes: ["5B", "C4", "H2"] }, { pais: "Colòmbia", prefixes: ["HK", "5J", "5K", "HJ"] },
+      { pais: "Comores", prefixes: ["D6"] }, { pais: "Congo", prefixes: ["TN", "9Q"] },
+      { pais: "Corea del Sud", prefixes: ["HL", "DS", "DT", "D7", "D8", "D9", "6K", "6L", "6M", "6N"] },
+      { pais: "Corea del Nord", prefixes: ["P5"] }, { pais: "Costa Rica", prefixes: ["TI", "TE"] },
+      { pais: "Croàcia", prefixes: ["9A"] }, { pais: "Cuba", prefixes: ["CO", "CM", "CL", "T4"] },
+      { pais: "Dinamarca", prefixes: ["OU", "OV", "OW", "OX", "OY", "OZ", "5P", "5Q"] },
+      { pais: "Djibouti", prefixes: ["J2"] }, { pais: "Dominica", prefixes: ["J7", "J6"] },
+      { pais: "Equador", prefixes: ["HC", "HD"] }, { pais: "Egipte", prefixes: ["SU"] },
+      { pais: "El Salvador", prefixes: ["YS"] }, { pais: "Emirats Àrabs", prefixes: ["A6"] },
+      { pais: "Eritrea", prefixes: ["E3"] }, { pais: "Eslovàquia", prefixes: ["OM"] },
+      { pais: "Eslovènia", prefixes: ["S5"] },
+      { pais: "Espanya", prefixes: ["EA6", "EA8", "EA9", "EA", "EB", "EC", "ED", "EE", "EF", "EG", "EH", "AM", "AN", "AO"] },
+      { pais: "Estats Units", prefixes: ["KP4", "K", "W", "N", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL"] },
+      { pais: "Estònia", prefixes: ["ES"] }, { pais: "Etiòpia", prefixes: ["ET", "9E", "9F"] },
+      { pais: "Fiji", prefixes: ["3D2"] }, { pais: "Filipines", prefixes: ["DU", "DV", "DW", "DX", "DY", "DZ", "4D", "4E", "4F", "4G", "4H", "4I"] },
+      { pais: "Finlàndia", prefixes: ["OF", "OG", "OH", "OI", "OJ"] },
+      { pais: "França", prefixes: ["TM", "FA", "FB", "FC", "FD", "FE", "FF", "FG", "FH", "FI", "FJ", "FK", "FL", "FM", "FN", "FO", "FP", "FQ", "FR", "FS", "FT", "FU", "FV", "FW", "FX", "FY", "FZ", "F"] },
+      { pais: "Gabon", prefixes: ["TR"] }, { pais: "Gàmbia", prefixes: ["C5"] },
+      { pais: "Geòrgia", prefixes: ["4L"] }, { pais: "Ghana", prefixes: ["9G"] },
+      { pais: "Grècia", prefixes: ["SV", "SZ", "SY", "J4"] }, { pais: "Guatemala", prefixes: ["TG"] },
+      { pais: "Guinea", prefixes: ["3X"] }, { pais: "Haití", prefixes: ["HH", "4V"] },
+      { pais: "Hondures", prefixes: ["HQ", "HR"] }, { pais: "Hongria", prefixes: ["HA", "HG"] },
+      { pais: "Índia", prefixes: ["AT", "AU", "AV", "AW", "VT", "VU", "VV", "VW", "8T", "8U", "8V", "8W", "8X", "8Y"] },
+      { pais: "Indonèsia", prefixes: ["YB", "YC", "YD", "YE", "YF", "YG", "YH", "7A", "7B", "7C", "7D", "7E", "7F", "7G", "7H", "7I", "8A", "8B", "8C", "8D", "8E", "8F", "8G", "8H", "8I", "PK", "PL", "PM", "PN", "PO"] },
+      { pais: "Iran", prefixes: ["EP", "EQ", "9B", "9C", "9D"] }, { pais: "Iraq", prefixes: ["YI"] },
+      { pais: "Irlanda", prefixes: ["EI", "EJ"] }, { pais: "Islàndia", prefixes: ["TF"] },
+      { pais: "Israel", prefixes: ["4X", "4Z"] },
+      { pais: "Itàlia", prefixes: ["IA", "IB", "IC", "ID", "IE", "IF", "IG", "IH", "II", "IJ", "IK", "IL", "IM", "IN", "IO", "IP", "IQ", "IR", "IS", "IT", "IU", "IV", "IW", "IX", "IY", "IZ", "I"] },
+      { pais: "Jamaica", prefixes: ["6Y", "J2", "J3"] },
+      { pais: "Japó", prefixes: ["JA", "JB", "JC", "JD", "JE", "JF", "JG", "JH", "JI", "JJ", "JK", "JL", "JM", "JN", "JO", "JP", "JQ", "JR", "JS", "7J", "7K", "7L", "7M", "7N", "8J", "8K", "8L", "8M", "8N"] },
+      { pais: "Jordània", prefixes: ["JY"] }, { pais: "Kazakhstan", prefixes: ["UN", "UO", "UP", "UQ"] },
+      { pais: "Kenya", prefixes: ["5Y", "5Z"] }, { pais: "Kuwait", prefixes: ["9K"] },
+      { pais: "Letònia", prefixes: ["YL"] }, { pais: "Líban", prefixes: ["OD"] },
+      { pais: "Libèria", prefixes: ["EL", "A8", "D5", "5L", "5M"] }, { pais: "Líbia", prefixes: ["5A"] },
+      { pais: "Lituània", prefixes: ["LY"] }, { pais: "Luxemburg", prefixes: ["LX"] },
+      { pais: "Malàisia", prefixes: ["9M", "9W"] }, { pais: "Malawi", prefixes: ["7Q"] },
+      { pais: "Maldives", prefixes: ["8Q"] }, { pais: "Malta", prefixes: ["9H"] },
+      { pais: "Marroc", prefixes: ["CN", "5C", "5D", "5E", "5F", "5G"] }, { pais: "Maurici", prefixes: ["3B8", "3B"] },
+      { pais: "Mèxic", prefixes: ["XE", "XF", "4A", "4B", "4C", "6D", "6E", "6F", "6G", "6H", "6I", "6J", "XA", "XB", "XC", "XD", "XG", "XH", "XI"] },
+      { pais: "Moçambic", prefixes: ["C8", "C9"] }, { pais: "Moldàvia", prefixes: ["ER"] },
+      { pais: "Mònaco", prefixes: ["3A"] }, { pais: "Mongòlia", prefixes: ["JT", "JU", "JV"] },
+      { pais: "Montenegro", prefixes: ["4O"] }, { pais: "Myanmar", prefixes: ["XZ"] },
+      { pais: "Namíbia", prefixes: ["V5"] }, { pais: "Nepal", prefixes: ["9N"] },
+      { pais: "Nicaragua", prefixes: ["YN", "H6", "H7"] }, { pais: "Níger", prefixes: ["5U"] },
+      { pais: "Nigèria", prefixes: ["5N", "5O"] },
+      { pais: "Noruega", prefixes: ["LA", "LB", "LC", "LD", "LE", "LF", "LG", "LH", "LI", "LJ", "LK", "LL", "LM", "LN"] },
+      { pais: "Nova Zelanda", prefixes: ["ZL", "ZM"] }, { pais: "Oman", prefixes: ["A4"] },
+      { pais: "Països Baixos", prefixes: ["PA", "PB", "PC", "PD", "PE", "PF", "PG", "PH", "PI"] },
+      { pais: "Pakistan", prefixes: ["AP", "AQ", "AR", "AS"] },
+      { pais: "Panamà", prefixes: ["HP", "HO", "H3", "H4", "H5", "3E", "3F"] },
+      { pais: "Papua Nova Guinea", prefixes: ["P2"] }, { pais: "Paraguai", prefixes: ["ZP"] },
+      { pais: "Perú", prefixes: ["OA", "OB", "OC", "4T"] },
+      { pais: "Polònia", prefixes: ["SP", "SQ", "SO", "SR", "SN", "3Z"] },
+      { pais: "Portugal", prefixes: ["CT", "CU", "CR"] }, { pais: "Qatar", prefixes: ["A7"] },
+      { pais: "Regne Unit", prefixes: ["2E", "GX", "MX", "G", "M"] }, { pais: "Rep. Txeca", prefixes: ["OK", "OL"] },
+      { pais: "Romania", prefixes: ["YO", "YP", "YQ", "YR"] },
+      { pais: "Rússia", prefixes: ["R", "RA", "RB", "RC", "RD", "RE", "RF", "RG", "RH", "RI", "RJ", "RK", "RL", "RM", "RN", "RO", "RP", "RQ", "RR", "RS", "RT", "RU", "RV", "RW", "RX", "RY", "RZ", "UA", "UB", "UC", "UD", "UE", "UF", "UG", "UH", "UI"] },
+      { pais: "Ruanda", prefixes: ["9X"] }, { pais: "Senegal", prefixes: ["6V", "6W"] },
+      { pais: "Sèrbia", prefixes: ["YU", "YT"] }, { pais: "Singapur", prefixes: ["9V", "S6"] },
+      { pais: "Síria", prefixes: ["YK"] }, { pais: "Somàlia", prefixes: ["6O", "T5"] },
+      { pais: "Sri Lanka", prefixes: ["4P", "4Q", "4R", "4S"] },
+      { pais: "Sud-àfrica", prefixes: ["ZS", "ZT", "ZU", "ZR"] },
+      { pais: "Suècia", prefixes: ["SA", "SB", "SC", "SD", "SE", "SF", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "7S", "8S"] },
+      { pais: "Suïssa", prefixes: ["HB9", "HB", "HE"] }, { pais: "Tailàndia", prefixes: ["HS", "E2"] },
+      { pais: "Taiwan", prefixes: ["BV", "BW", "BX", "BM", "BN", "BO", "BQ"] },
+      { pais: "Tanzània", prefixes: ["5H", "5I"] }, { pais: "Togo", prefixes: ["5V"] },
+      { pais: "Trinidad i Tobago", prefixes: ["9Y", "J3", "J8"] }, { pais: "Tunísia", prefixes: ["3V", "TS"] },
+      { pais: "Turkmenistan", prefixes: ["EZ"] }, { pais: "Turquia", prefixes: ["TA", "TB", "TC", "YM"] },
+      { pais: "Ucraïna", prefixes: ["UR", "US", "UT", "UU", "UV", "UW", "UX", "UY", "UZ", "EM", "EN", "EO"] },
+      { pais: "Uganda", prefixes: ["5X"] }, { pais: "Uruguai", prefixes: ["CX", "CV"] },
+      { pais: "Uzbekistan", prefixes: ["UJ", "UK", "UL", "UM"] }, { pais: "Veneçuela", prefixes: ["YV", "YW", "YX", "YY"] },
+      { pais: "Vietnam", prefixes: ["3W", "XV"] }, { pais: "Iemen", prefixes: ["7O"] },
+      { pais: "Zambia", prefixes: ["9J"] }, { pais: "Zimbabwe", prefixes: ["Z2"] }
+    ];
+
+    const SORTED_PREFIXES = PREFIX_DATA.flatMap((c) =>
+      c.prefixes.map((p) => ({ prefix: p.toUpperCase(), pais: c.pais }))
+    ).sort((a, b) => b.prefix.length - a.prefix.length);
+
+    function findCountryObj(name) {
+      if (!name) return null;
+      const clean = name.trim();
+      if (clean === "USA") return COUNTRIES.find((c) => c.code === "US");
+      return COUNTRIES.find((c) => c.name.toLowerCase() === clean.toLowerCase()) || null;
+    }
+
+    function detectCountryFromCallsign(callsign) {
+      if (!callsign) return null;
+      const parts = callsign.toUpperCase().trim().split("/").filter(Boolean);
+      const candidates = parts.length ? [...parts].reverse() : [callsign.toUpperCase()];
+      for (const part of candidates) {
+        const clean = part.replace(/[^A-Z0-9]/g, "");
+        if (clean.length < 2) continue;
+        for (const item of SORTED_PREFIXES) {
+          if (clean.startsWith(item.prefix)) {
+            const cObj = findCountryObj(item.pais);
+            const coord = COORDS[item.pais] || (cObj ? COORDS[cObj.name] : null);
+            if (coord) {
+              return { pais: item.pais, code: cObj?.code || "", lat: coord.lat, lng: coord.lng };
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    // Analitzador intel·ligent del nom del fitxer (ex: "EA3DQT CW 18.jpg")
+    function parseFilenameMeta(filename) {
+      const base = filename.replace(/\.[^/.]+$/, "").toUpperCase();
+      const tokens = base.split(/[\s_\-\.]+/).filter(Boolean);
+
+      let mode = "";
+      let band = "";
+      let callsign = "";
+
+      for (const tok of tokens) {
+        if (!mode && MODES_LIST.includes(tok)) {
+          mode = tok;
+          continue;
+        }
+        const cleanBand = tok.replace(/MHZ$/i, "");
+        if (!band && BANDS_LIST.includes(cleanBand)) {
+          band = cleanBand;
+          continue;
+        }
+        if (!callsign && /^[A-Z0-9]{1,3}\/[A-Z0-9]+$|^[A-Z]{1,2}\d[A-Z0-9]{1,4}$/.test(tok)) {
+          callsign = tok;
+        }
+      }
+
+      if (!callsign) {
+        const match = base.match(/([A-Z]{1,2}\d[A-Z]{1,4})/);
+        if (match) callsign = match[1];
+      }
+
+      return { callsign, mode, band };
+    }
+
+    // Compressió d'imatge per estalviar memòria mantenint nitidesa
+    function compressImage(fileOrDataUrl, maxWidth = 1400, quality = 0.84) {
+      return new Promise((resolve) => {
+        const processSrc = (src) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve(src);
+          img.src = src;
+        };
+
+        if (typeof fileOrDataUrl === "string") {
+          processSrc(fileOrDataUrl);
+        } else {
+          const reader = new FileReader();
+          reader.onload = (e) => processSrc(e.target.result);
+          reader.readAsDataURL(fileOrDataUrl);
+        }
+      });
+    }
+
+    function FlagBadge({ pais, w = 20 }) {
+      const c = findCountryObj(pais);
+      const emoji = c ? codeToFlagEmoji(c.code) : "🏳️";
+      const h = Math.round(w * 0.72);
+      return (
+        <span
+          style={{
+            width: `${w}px`,
+            height: `${h}px`,
+            borderRadius: "2px",
+            marginRight: "6px",
+            background: "var(--surface-3)",
+            border: "1px solid var(--border)",
+            fontSize: `${Math.round(w * 0.75)}px`,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            verticalAlign: "middle",
+            flexShrink: 0,
+            lineHeight: 1
+          }}
+        >
+          {emoji}
+        </span>
+      );
+    }
+
+    function GlobeBadge({ w = 20 }) {
+      const h = Math.round(w * 0.72);
+      return (
+        <span
+          style={{
+            width: `${w}px`,
+            height: `${h}px`,
+            borderRadius: "2px",
+            marginRight: "6px",
+            background: "var(--surface-3)",
+            border: "1px solid var(--border)",
+            fontSize: `${Math.round(w * 0.65)}px`,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            verticalAlign: "middle",
+            flexShrink: 0,
+            lineHeight: 1
+          }}
+        >
+          🌍
+        </span>
+      );
+    }
+
+    // Component de Mapa DXCC amb estil fosc públic fiable
+    function DxccMap({ markers }) {
+      const containerRef = useRef(null);
+      const mapRef = useRef(null);
+      const markerObjsRef = useRef([]);
+
+      useEffect(() => {
+        if (!containerRef.current || mapRef.current) return;
+        const darkStyleUrl = "https://basemaps." + "cartocdn.com" + "/gl/dark-matter-gl-style/style.json";
+        const map = new maplibregl.Map({
+          container: containerRef.current,
+          style: darkStyleUrl,
+          center: [10, 20],
+          zoom: 1.5,
+          attributionControl: true
+        });
+                map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+                mapRef.current = map;
+
+        map.on("load", () => {
+          map.resize();
+          if (map.getLayer("water")) {
+            map.setPaintProperty("water", "fill-color", "#2b415e");
+          }
+          if (map.getLayer("water_shadow")) {
+            map.setPaintProperty("water_shadow", "fill-color", "#2b415e");
+          }
+        });
+        const t = setTimeout(() => map.resize(), 300);
+        return () => {
+          clearTimeout(t);
+          map.remove();
+          mapRef.current = null;
+        };
+      }, []);
+
+
+      useEffect(() => {
+        const map = mapRef.current;
+        if (!map) return;
+
+        markerObjsRef.current.forEach((m) => m.remove());
+        markerObjsRef.current = [];
+
+        markers.forEach((item) => {
+          const el = document.createElement("div");
+          el.textContent = String(item.count);
+          el.title = `${item.pais} (${item.count} QSL)`;
+          Object.assign(el.style, {
+            width: "28px",
+            height: "28px",
+            borderRadius: "50%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "#FFD60A",
+            color: "#000",
+            border: "2px solid #000",
+            fontWeight: "800",
+            fontSize: "12px",
+            fontFamily: "'JetBrains Mono', monospace",
+            boxShadow: "0 0 0 3px rgba(255,214,10,0.25), 0 2px 10px rgba(0,0,0,0.6)",
+            cursor: "pointer"
+          });
+
+          const marker = new maplibregl.Marker({ element: el })
+            .setLngLat([item.lng, item.lat])
+            .addTo(map);
+          markerObjsRef.current.push(marker);
+        });
+
+        if (markers.length > 1) {
+          const bounds = new maplibregl.LngLatBounds();
+          markers.forEach((m) => bounds.extend([m.lng, m.lat]));
+          map.fitBounds(bounds, { padding: 50, maxZoom: 5, duration: 600 });
+        } else if (markers.length === 1) {
+          map.flyTo({ center: [markers[0].lng, markers[0].lat], zoom: 4, duration: 600 });
+        }
+      }, [markers]);
+
+      return (
+        <div
+          ref={containerRef}
+          className="h-[420px] sm:h-[520px] w-full rounded-[14px] overflow-hidden bg-[#0b0b0c] border border-[var(--border)]"
+        />
+      );
+    }
+    function App() {
+      const [tab, setTab] = useState("colleccio");
+      const [cards, setCards] = useState([]);
+      const [loading, setLoading] = useState(true);
+
+      // Filtres de Col·lecció (la primera opció sempre és "Totes/Tots")
+      const [filterPais, setFilterPais] = useState("Tots els països");
+      const [filterMode, setFilterMode] = useState("Tots els modes");
+      const [filterBand, setFilterBand] = useState("Totes les bandes");
+      const [paisDropdownOpen, setPaisDropdownOpen] = useState(false);
+
+      // Modals i interacció
+      const [selectedCard, setSelectedCard] = useState(null);
+      const [deleteMode, setDeleteMode] = useState(false);
+      const [cardToDelete, setCardToDelete] = useState(null);
+      const [deleting, setDeleting] = useState(false);
+      const [showDxccModal, setShowDxccModal] = useState(false);
+      const [showDxccList, setShowDxccList] = useState(false);
+
+      // Paginació i gestos
+      const [page, setPage] = useState(0);
+      const PAGE_SIZE = 12;
+      const touchStartX = useRef(null);
+      const touchEndX = useRef(null);
+      const mouseStartX = useRef(null);
+      const isSwiping = useRef(false);
+
+      // PWA Install
+      const [installPrompt, setInstallPrompt] = useState(null);
+
+      // Notificacions flotants
+      const [toast, setToast] = useState(null);
+      const [ocrStatus, setOcrStatus] = useState(null);
+      const [ocrNotice, setOcrNotice] = useState(null);
+
+      // Escàner Manual de Carpeta
+      const [folderName, setFolderName] = useState(null);
+      const [folderFiles, setFolderFiles] = useState([]);
+      const [scanningFolder, setScanningFolder] = useState(false);
+      const [openRowDropdown, setOpenRowDropdown] = useState(null);
+      const fallbackFolderRef = useRef(null);
+
+      // Formulari Manual
+      const [showManualForm, setShowManualForm] = useState(false);
+      const [manualCallsign, setManualCallsign] = useState("");
+      const [manualPais, setManualPais] = useState("");
+      const [manualMode, setManualMode] = useState("");
+      const [manualBand, setManualBand] = useState("");
+      const [manualFile, setManualFile] = useState(null);
+      const [manualPreview, setManualPreview] = useState(null);
+      const [manualPaisOpen, setManualPaisOpen] = useState(false);
+      const [dragging, setDragging] = useState(false);
+      const [savingManual, setSavingManual] = useState(false);
+      const manualInputRef = useRef(null);
+      const importJsonRef = useRef(null);
+
+      // Refs per navegació ràpida per teclat
+      const filterDropdownRef = useRef(null);
+      const manualDropdownRef = useRef(null);
+      const keySearchFilter = useRef({ letter: "", idx: -1, time: 0 });
+      const keySearchManual = useRef({ letter: "", idx: -1, time: 0 });
+
+      const showToastMsg = (msg, ms = 2800) => {
+        setToast(msg);
+        window.clearTimeout(window._qslToastTimer);
+        window._qslToastTimer = window.setTimeout(() => setToast(null), ms);
+      };
+
+      // Càrrega inicial des d'IndexedDB
+      useEffect(() => {
+        (async () => {
+          try {
+            const saved = await dbGetAll();
+            if (saved.length > 0) {
+              setCards(saved);
+            } else {
+              // Migrar dades antigues de localStorage si n'hi hagués
+              const legacy = localStorage.getItem("qsl_collection_local");
+              if (legacy) {
+                const parsed = JSON.parse(legacy);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                  const migrated = parsed.map((it, idx) => ({
+                    indicatiu: String(it.indicatiu || "").toUpperCase().trim(),
+                    pais: String(it.pais || "").trim(),
+                    mode: it.mode || "",
+                    banda: it.banda || "",
+                    preview: it.preview || null,
+                    createdAt: Date.now() - idx * 1000,
+                    _recordId: it._recordId || `mig-${Date.now()}-${idx}`
+                  })).filter((x) => x.indicatiu && x.pais);
+                  if (migrated.length > 0) {
+                    await dbReplaceAll(migrated);
+                    setCards(migrated);
+                    setLoading(false);
+                    return;
+                  }
+                }
+              }
+              // Targetes d'exemple inicials si la base de dades és buida
+              const seeds = [
+                { indicatiu: "JA1YVT", pais: "Japó", mode: "CW", banda: "14", preview: null, createdAt: Date.now(), _recordId: "seed-JA1YVT" },
+                { indicatiu: "LU5FF", pais: "Argentina", mode: "SSB", banda: "28", preview: null, createdAt: Date.now() - 1000, _recordId: "seed-LU5FF" }
+              ];
+              await dbReplaceAll(seeds);
+              setCards(seeds);
+            }
+          } catch (e) {
+            console.error(e);
+          } finally {
+            setLoading(false);
+          }
+        })();
+      }, []);
+
+      // Capturar event d'instal·lació PWA
+      useEffect(() => {
+        const handler = (e) => {
+          e.preventDefault();
+          setInstallPrompt(e);
+        };
+        window.addEventListener("beforeinstallprompt", handler);
+        return () => window.removeEventListener("beforeinstallprompt", handler);
+      }, []);
+
+      // Dades derivades
+      const workedCountries = useMemo(() => {
+        return Array.from(new Set(cards.map((c) => c.pais))).sort((a, b) => a.localeCompare(b, "ca"));
+      }, [cards]);
+
+      const filteredCards = useMemo(() => {
+        return cards.filter((c) => {
+          if (filterPais !== "Tots els països" && c.pais !== filterPais) return false;
+          if (filterMode !== "Tots els modes" && c.mode !== filterMode) return false;
+          if (filterBand !== "Totes les bandes" && c.banda !== filterBand) return false;
+          return true;
+        });
+      }, [cards, filterPais, filterMode, filterBand]);
+
+      useEffect(() => {
+        setPage(0);
+      }, [filterPais, filterMode, filterBand]);
+
+      const totalPages = Math.max(1, Math.ceil(filteredCards.length / PAGE_SIZE));
+      useEffect(() => {
+        if (page >= totalPages && totalPages > 0) setPage(totalPages - 1);
+      }, [filteredCards.length, totalPages]);
+
+      const pagedCards = useMemo(() => {
+        const start = page * PAGE_SIZE;
+        return filteredCards.slice(start, start + PAGE_SIZE);
+      }, [filteredCards, page]);
+
+      const countryGroups = useMemo(() => {
+        const map = new Map();
+        cards.forEach((c) => {
+          const list = map.get(c.pais) || [];
+          list.push(c);
+          map.set(c.pais, list);
+        });
+        return Array.from(map.entries())
+          .map(([pais, list]) => ({ pais, list, count: list.length }))
+          .sort((a, b) => a.pais.localeCompare(b.pais, "ca"));
+      }, [cards]);
+
+      const statsDistribution = useMemo(() => {
+        const total = cards.length || 1;
+        return countryGroups.map((g) => ({
+          pais: g.pais,
+          count: g.count,
+          pct: Math.round((g.count / total) * 100)
+        }));
+      }, [countryGroups, cards.length]);
+
+      const mapMarkers = useMemo(() => {
+        return countryGroups
+          .map((g) => {
+            const coord = COORDS[g.pais];
+            if (!coord) return null;
+            return { pais: g.pais, lat: coord.lat, lng: coord.lng, count: g.count };
+          })
+          .filter(Boolean);
+      }, [countryGroups]);
+
+      // Executar OCR sobre imatge
+      const runOcrOnImage = async (imgSrc, keyId = "manual") => {
+        if (!window.Tesseract || !window.Tesseract.recognize) return null;
+        try {
+          setOcrStatus({ key: keyId, pct: 0 });
+          const res = await window.Tesseract.recognize(imgSrc, "eng", {
+            logger: (m) => {
+              if (m.status === "recognizing text") {
+                setOcrStatus({ key: keyId, pct: Math.round((m.progress || 0) * 100) });
+              }
+            }
+          });
+          const raw = (res?.data?.text || "").toUpperCase();
+          const matches = raw.match(/([A-Z]{1,2}\d[A-Z]{1,4})/g);
+          if (matches && matches.length > 0) {
+            const validPrefix = matches.filter((m) => SORTED_PREFIXES.some((p) => m.startsWith(p.prefix)));
+            const best = validPrefix.length > 0
+              ? validPrefix.sort((a, b) => b.length - a.length)[0]
+              : matches[0];
+            return best;
+          }
+          return null;
+        } catch {
+          return null;
+        } finally {
+          setOcrStatus(null);
+        }
+      };
+
+      // ESCÀNER MANUAL DE CARPETA
+      const handleScanFolder = async () => {
+        if (window.showDirectoryPicker) {
+          try {
+            setScanningFolder(true);
+            const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+            setFolderName(dirHandle.name);
+            const items = [];
+
+            for await (const entry of dirHandle.values()) {
+              if (entry.kind !== "file") continue;
+              if (!/\.(jpe?g|png|webp)$/i.test(entry.name)) continue;
+              const file = await entry.getFile();
+              const fullKey = `${file.name}-${file.size}-${file.lastModified}`;
+              const parsed = parseFilenameMeta(file.name);
+              const geo = parsed.callsign ? detectCountryFromCallsign(parsed.callsign) : null;
+              const preview = await compressImage(file, 400, 0.7);
+
+              items.push({
+                name: file.name,
+                fullKey,
+                size: file.size,
+                fileRef: file,
+                preview,
+                callsign: parsed.callsign || "",
+                pais: geo?.pais || "",
+                mode: parsed.mode || "",
+                banda: parsed.band || "",
+                status: "pendent"
+              });
+            }
+
+            items.sort((a, b) => a.name.localeCompare(b.name));
+            setFolderFiles(items);
+            showToastMsg(`📁 ${dirHandle.name}: ${items.length} imatges trobades`);
+          } catch (err) {
+            if (err?.name !== "AbortError") {
+              fallbackFolderRef.current?.click();
+            }
+          } finally {
+            setScanningFolder(false);
+          }
+        } else {
+          fallbackFolderRef.current?.click();
+        }
+      };
+
+      const handleFallbackFolder = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+        setScanningFolder(true);
+        const rel = files[0].webkitRelativePath || "";
+        const name = rel ? rel.split("/")[0] : "Carpeta seleccionada";
+        setFolderName(name);
+
+        const items = [];
+        for (const file of files) {
+          if (!/\.(jpe?g|png|webp)$/i.test(file.name)) continue;
+          const fullKey = `${file.name}-${file.size}-${file.lastModified}`;
+          const parsed = parseFilenameMeta(file.name);
+          const geo = parsed.callsign ? detectCountryFromCallsign(parsed.callsign) : null;
+          const preview = await compressImage(file, 400, 0.7);
+
+          items.push({
+            name: file.name,
+            fullKey,
+            size: file.size,
+            fileRef: file,
+            preview,
+            callsign: parsed.callsign || "",
+            pais: geo?.pais || "",
+            mode: parsed.mode || "",
+            banda: parsed.band || "",
+            status: "pendent"
+          });
+        }
+
+        items.sort((a, b) => a.name.localeCompare(b.name));
+        setFolderFiles(items);
+        setScanningFolder(false);
+        showToastMsg(`📁 ${name}: ${items.length} imatges trobades`);
+        e.target.value = "";
+      };
+
+      const updateFolderItem = (fullKey, patch) => {
+        setFolderFiles((prev) =>
+          prev.map((it) => {
+            if (it.fullKey !== fullKey) return it;
+            const updated = { ...it, ...patch };
+            if (patch.callsign !== undefined && !patch.pais) {
+              const geo = detectCountryFromCallsign(patch.callsign);
+              if (geo) updated.pais = geo.pais;
+            }
+            return updated;
+          })
+        );
+      };
+
+      const runOcrForFolderItem = async (item) => {
+        const fullImg = await compressImage(item.fileRef, 1400, 0.85);
+        const detected = await runOcrOnImage(fullImg, item.fullKey);
+        if (detected) {
+          const geo = detectCountryFromCallsign(detected);
+          updateFolderItem(item.fullKey, {
+            callsign: detected,
+            pais: geo?.pais || item.pais
+          });
+          showToastMsg(`OCR: ${detected}${geo ? " → " + geo.pais : ""}`);
+        } else {
+          showToastMsg("OCR: No s'ha pogut llegir l'indicatiu");
+        }
+      };
+
+      const isFolderItemReady = (it) =>
+        it.callsign.trim().length >= 3 && it.pais && it.mode && it.banda;
+
+      const importSingleFolderItem = async (item) => {
+        if (!isFolderItemReady(item)) {
+          showToastMsg("Omple Indicatiu, País, Mode i Banda abans d'importar");
+          return false;
+        }
+        const fullCompressed = await compressImage(item.fileRef, 1400, 0.84);
+        const newCard = {
+          indicatiu: item.callsign.toUpperCase().trim(),
+          pais: item.pais.trim(),
+          mode: item.mode,
+          banda: item.banda,
+          preview: fullCompressed,
+          createdAt: Date.now(),
+          _recordId: `qsl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+        };
+        await dbPut(newCard);
+        setCards((prev) => [newCard, ...prev]);
+        updateFolderItem(item.fullKey, { status: "importat" });
+        return true;
+      };
+
+      const importAllReadyFolderItems = async () => {
+        const readyItems = folderFiles.filter((it) => it.status !== "importat" && isFolderItemReady(it));
+        if (readyItems.length === 0) {
+          showToastMsg("Cap targeta completa per importar");
+          return;
+        }
+        let count = 0;
+        for (const it of readyItems) {
+          const ok = await importSingleFolderItem(it);
+          if (ok) count++;
+        }
+        showToastMsg(`✓ ${count} targetes QSL importades!`);
+      };
+
+      const clearImportedFromList = () => {
+        setFolderFiles((prev) => prev.filter((it) => it.status !== "importat"));
+        showToastMsg("Llista d'importades netejada");
+      };
+
+      const clearAllFolderList = () => {
+        setFolderFiles([]);
+        setFolderName(null);
+        showToastMsg("Llista esborrada");
+      };
+
+      // FORMULARI MANUAL
+      const handleManualFileSelect = async (file) => {
+        if (!file || !file.type.startsWith("image/")) {
+          showToastMsg("Selecciona una imatge vàlida");
+          return;
+        }
+        setManualFile(file);
+
+        // 1. Intentar treure dades del nom del fitxer (ex: EA3DQT CW 18.jpg)
+        const parsed = parseFilenameMeta(file.name);
+        if (parsed.callsign) {
+          setManualCallsign(parsed.callsign);
+          const geo = detectCountryFromCallsign(parsed.callsign);
+          if (geo) setManualPais(geo.pais);
+        }
+        if (parsed.mode) setManualMode(parsed.mode);
+        if (parsed.band) setManualBand(parsed.band);
+
+        // 2. Comprimir imatge i mostrar previsualització
+        const compressed = await compressImage(file, 1400, 0.84);
+        setManualPreview(compressed);
+
+        // 3. Si no tenia indicatiu al nom, provar OCR
+        if (!parsed.callsign) {
+          const ocrCall = await runOcrOnImage(compressed, "manual");
+          if (ocrCall) {
+            setManualCallsign(ocrCall);
+            setOcrNotice(`Indicatiu OCR: ${ocrCall} detectat a la imatge`);
+            setTimeout(() => setOcrNotice(null), 4000);
+            const geo = detectCountryFromCallsign(ocrCall);
+            if (geo) setManualPais(geo.pais);
+          }
+        }
+      };
+
+      const handleSaveManual = async () => {
+        const call = manualCallsign.toUpperCase().trim();
+        if (!call || !manualPais || !manualMode || !manualBand) {
+          showToastMsg("Omple Indicatiu, País, Mode i Banda");
+          return;
+        }
+        setSavingManual(true);
+        try {
+          const newCard = {
+            indicatiu: call,
+            pais: manualPais,
+            mode: manualMode,
+            banda: manualBand,
+            preview: manualPreview || null,
+            createdAt: Date.now(),
+            _recordId: `qsl-${Date.now()}-${call}`
+          };
+          await dbPut(newCard);
+          setCards((prev) => [newCard, ...prev]);
+          showToastMsg(`QSL ${call} · ${manualPais} (${manualMode} · ${manualBand} MHz) guardada`);
+
+          setManualCallsign("");
+          setManualPais("");
+          setManualMode("");
+          setManualBand("");
+          setManualFile(null);
+          setManualPreview(null);
+          setShowManualForm(false);
+          setTab("colleccio");
+        } finally {
+          setSavingManual(false);
+        }
+      };
+
+      // ESBORRAR TARGETA
+      const confirmDeleteCard = async () => {
+        if (!cardToDelete) return;
+        setDeleting(true);
+        try {
+          await dbDelete(cardToDelete._recordId);
+          const updated = cards.filter((c) => c._recordId !== cardToDelete._recordId);
+          setCards(updated);
+          if (selectedCard?._recordId === cardToDelete._recordId) setSelectedCard(null);
+          if (filterPais !== "Tots els països" && !updated.some((c) => c.pais === filterPais)) {
+            setFilterPais("Tots els països");
+          }
+          showToastMsg(`QSL ${cardToDelete.indicatiu} esborrada`);
+          setCardToDelete(null);
+        } finally {
+          setDeleting(false);
+        }
+      };
+
+      // EXPORTAR / IMPORTAR JSON INTEGRAT
+      const handleExportJson = () => {
+        if (cards.length === 0) {
+          showToastMsg("No hi ha cap targeta QSL per exportar");
+          return;
+        }
+        const blob = new Blob([JSON.stringify(cards, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const today = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `qsl-backup-${today}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToastMsg(`⬇ Exportades ${cards.length} targetes QSL`);
+      };
+
+      const handleImportJson = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed)) throw new Error("Format invàlid");
+            const clean = parsed
+              .filter((it) => it && it.indicatiu && it.pais)
+              .map((it, idx) => ({
+                indicatiu: String(it.indicatiu).toUpperCase().trim(),
+                pais: String(it.pais).trim(),
+                mode: MODES_LIST.includes(it.mode) ? it.mode : "",
+                banda: BANDS_LIST.includes(String(it.banda)) ? String(it.banda) : "",
+                preview: it.preview || null,
+                createdAt: it.createdAt || Date.now() - idx * 100,
+                _recordId: it._recordId || `imp-${Date.now()}-${idx}`
+              }));
+
+            if (window.confirm(`S'han trobat ${clean.length} targetes QSL. Vols substituir la col·lecció actual per aquesta còpia?`)) {
+              await dbReplaceAll(clean);
+              setCards(clean);
+              setFilterPais("Tots els països");
+              setFilterMode("Tots els modes");
+              setFilterBand("Totes les bandes");
+              showToastMsg(`⬆ Importades ${clean.length} targetes QSL`);
+            }
+          } catch {
+            showToastMsg("Error: L'arxiu JSON no és vàlid");
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file);
+      };
+
+      // Salt per lletra als desplegables de països
+      const handleKeyJumpFilter = (e) => {
+        if (e.key.length !== 1 || !/^[a-zA-ZÀ-ÿ]$/i.test(e.key)) return;
+        const letter = e.key.toUpperCase();
+        const now = Date.now();
+        const matches = workedCountries
+          .map((n, i) => ({ n, i }))
+          .filter((x) => x.n.toUpperCase().startsWith(letter));
+        if (!matches.length) return;
+        let idx = 0;
+        if (keySearchFilter.current.letter === letter && now - keySearchFilter.current.time < 1200) {
+          const found = matches.findIndex((x) => x.i === keySearchFilter.current.idx);
+          idx = found >= 0 ? (found + 1) % matches.length : 0;
+        }
+        const target = matches[idx];
+        keySearchFilter.current = { letter, idx: target.i, time: now };
+        const el = document.getElementById(`filter-pais-${target.n}`);
+        if (el) {
+          el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          el.focus();
+        }
+        e.preventDefault();
+      };
+
+      const sortedCountries = useMemo(
+        () => [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, "ca")),
+        []
+      );
+
+      const handleKeyJumpManual = (e) => {
+        if (e.key.length !== 1 || !/^[a-zA-ZÀ-ÿ]$/i.test(e.key)) return;
+        const letter = e.key.toUpperCase();
+        const now = Date.now();
+        const matches = sortedCountries
+          .map((c, i) => ({ c, i }))
+          .filter((x) => x.c.name.toUpperCase().startsWith(letter));
+        if (!matches.length) return;
+        let idx = 0;
+        if (keySearchManual.current.letter === letter && now - keySearchManual.current.time < 1200) {
+          const found = matches.findIndex((x) => x.i === keySearchManual.current.idx);
+          idx = found >= 0 ? (found + 1) % matches.length : 0;
+        }
+        const target = matches[idx];
+        keySearchManual.current = { letter, idx: target.i, time: now };
+        const el = document.getElementById(`manual-pais-${target.c.name}`);
+        if (el) {
+          el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          el.focus();
+        }
+        e.preventDefault();
+      };
+
+      useEffect(() => {
+        if (paisDropdownOpen && filterDropdownRef.current) filterDropdownRef.current.focus();
+      }, [paisDropdownOpen]);
+
+      useEffect(() => {
+        if (manualPaisOpen && manualDropdownRef.current) manualDropdownRef.current.focus();
+      }, [manualPaisOpen]);
+
+      // Gestos lliscament pàgina
+      const onTouchStart = (e) => { touchStartX.current = e.touches[0].clientX; touchEndX.current = null; };
+      const onTouchMove = (e) => { touchEndX.current = e.touches[0].clientX; };
+      const onTouchEnd = () => {
+        if (touchStartX.current === null || touchEndX.current === null) return;
+        const diff = touchStartX.current - touchEndX.current;
+        if (Math.abs(diff) > 60) {
+          isSwiping.current = true;
+          setTimeout(() => (isSwiping.current = false), 350);
+          if (diff > 0 && page < totalPages - 1) setPage((p) => p + 1);
+          if (diff < 0 && page > 0) setPage((p) => p - 1);
+        }
+        touchStartX.current = null;
+        touchEndX.current = null;
+      };
+
+      const onMouseDown = (e) => { mouseStartX.current = e.clientX; };
+      const onMouseUp = (e) => {
+        if (mouseStartX.current === null) return;
+        const diff = mouseStartX.current - e.clientX;
+        if (Math.abs(diff) > 80) {
+          isSwiping.current = true;
+          setTimeout(() => (isSwiping.current = false), 350);
+          if (diff > 0 && page < totalPages - 1) setPage((p) => p + 1);
+          if (diff < 0 && page > 0) setPage((p) => p - 1);
+        }
+        mouseStartX.current = null;
+      };
+
+      const totalAvailableCountries = COUNTRIES.length;
+      const pendingFolderCount = folderFiles.filter((it) => it.status !== "importat").length;
+      const readyFolderCount = folderFiles.filter((it) => it.status !== "importat" && isFolderItemReady(it)).length;
+      const importedFolderCount = folderFiles.filter((it) => it.status === "importat").length;
+
+      return (
+        <div
+          className="min-h-screen w-full bg-[var(--bg)] text-[var(--text)] overflow-x-clip"
+          style={{ paddingTop: "var(--safe-area-inset-top)" }}
+        >
+          {/* HEADER IDÈNTIC */}
+          <header
+            className="sticky z-30 backdrop-blur-xl border-b border-[var(--border)]"
+            style={{ top: "var(--safe-area-inset-top)", background: "rgba(10,10,11,0.88)" }}
+          >
+            <div className="mx-auto max-w-[1280px] px-4 sm:px-6 h-[64px] flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-[40px] w-[40px] rounded-[8px] overflow-hidden bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center shadow-[0_0_22px_var(--accent-glow)] shrink-0">
+                  <img src={APP_ICON} alt="QSL Log icon" className="w-full h-full object-contain" />
+                </div>
+                <div className="leading-none">
+                  <div className="flex items-baseline gap-[5px]">
+                    <span className="display font-[700] tracking-[-0.02em] text-[20px]">QSL</span>
+                    <span className="display font-[600] tracking-[0.18em] text-[11px] text-[var(--muted)]">LOG</span>
+                  </div>
+                  <div className="mono text-[10px] tracking-[0.12em] text-[var(--muted-2)] -mt-[2px]">
+                    DX • 59 • QTH
+                  </div>
+                </div>
+                <div className="hidden sm:flex items-center gap-2 ml-6">
+                  <span className="h-[6px] w-[6px] rounded-full bg-[var(--success)] pulse-dot" />
+                  <span className="mono text-[11px] text-[var(--muted)] tracking-wide">
+                    {cards.length} QSL
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {installPrompt && (
+                  <button
+                    onClick={async () => {
+                      installPrompt.prompt();
+                      setInstallPrompt(null);
+                    }}
+                    className="h-[36px] px-4 rounded-full bg-[#FFD60A] text-black mono text-[12px] font-bold shadow-[0_0_16px_var(--accent-glow)] hover:translate-y-[-1px] transition"
+                  >
+                    Instal·lar App
+                  </button>
+                )}
+
+                <div className="h-[38px] w-[38px] rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center mono text-[12px]">
+                  EA3
+                </div>
+
+                <button
+                  onClick={() => {
+                    const next = !deleteMode;
+                    setDeleteMode(next);
+                    showToastMsg(next ? "Mode esborrar actiu · clica X per sortir" : "Mode esborrar desactivat");
+                  }}
+                  aria-label={deleteMode ? "Desactivar mode esborrar" : "Activar mode esborrar"}
+                  title={deleteMode ? "Mode esborrar actiu · clica per sortir" : "Activar mode esborrar"}
+                  className={`h-[22px] w-[22px] rounded-full border flex items-center justify-center transition-all shrink-0 ${
+                    deleteMode
+                      ? "bg-[#FFD60A] border-[#FFD60A] text-black shadow-[0_0_10px_rgba(255,214,10,0.45)]"
+                      : "bg-[#232329] border-[#2A2A30] text-white hover:border-[#3A3A44]"
+                  }`}
+                >
+                  <svg width="8" height="8" viewBox="0 0 10 10" fill="none">
+                    <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* PESTANYES SUPERIORS */}
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 mt-5">
+            <div className="flex p-1 rounded-full bg-[var(--surface)] border border-[var(--border)] w-fit max-w-full overflow-x-auto scrollbar-hide">
+              {[
+                { id: "colleccio", label: "Col·lecció", count: cards.length },
+                { id: "mapa", label: "Mapa", count: countryGroups.length },
+                { id: "stats", label: "Estadístiques" },
+                { id: "escanejar", label: "Escanejar" }
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`relative h-[36px] px-4 rounded-full mono text-[12.5px] font-medium tracking-wide transition flex items-center gap-2 whitespace-nowrap ${
+                    tab === t.id
+                      ? "bg-[var(--text)] text-black shadow"
+                      : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]"
+                  }`}
+                >
+                  {t.label}
+                  {t.count !== undefined && (
+                    <span
+                      className={`min-w-[20px] h-[20px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                        tab === t.id ? "bg-black text-white" : "bg-[var(--surface-3)] text-[var(--muted)]"
+                      }`}
+                    >
+                      {t.count}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* CONTINGUT PRINCIPAL */}
+          <main className="mx-auto max-w-[1280px] px-4 sm:px-6 pb-28 mt-6">
+            {/* 1. COL·LECCIÓ AMB FILTRES DE PAÍS, MODE I BANDA */}
+            {tab === "colleccio" && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Filtre País */}
+                  <div className="relative w-full sm:w-[270px]">
+                    <button
+                      onClick={() => setPaisDropdownOpen((o) => !o)}
+                      className="w-full h-[42px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border)] mono text-[12.5px] font-medium flex items-center justify-between hover:border-[var(--border-2)] transition"
+                    >
+                      <span className="flex items-center gap-1 truncate">
+                        {filterPais === "Tots els països" ? <GlobeBadge w={18} /> : <FlagBadge pais={filterPais} w={18} />}
+                        <span className="truncate">{filterPais}</span>
+                      </span>
+                      <span className="text-[var(--muted)] ml-2">▼</span>
+                    </button>
+
+                    {paisDropdownOpen && (
+                      <div
+                        ref={filterDropdownRef}
+                        tabIndex={0}
+                        onKeyDown={handleKeyJumpFilter}
+                        className="absolute z-20 mt-2 w-full max-h-[340px] overflow-auto rounded-[16px] bg-[var(--surface-2)] border border-[var(--border)] shadow-[0_20px_60px_rgba(0,0,0,0.65)] outline-none"
+                      >
+                        <div className="p-1.5">
+                          <div className="px-3 py-1.5 mono text-[9px] tracking-widest text-[var(--muted-2)]">
+                            PICA LLETRA PER SALTAR
+                          </div>
+                          <button
+                            onClick={() => { setFilterPais("Tots els països"); setPaisDropdownOpen(false); }}
+                            className={`w-full text-left h-[38px] px-3 rounded-[10px] mono text-[12.5px] flex items-center justify-between transition ${
+                              filterPais === "Tots els països"
+                                ? "bg-[var(--text)] text-black font-bold"
+                                : "hover:bg-[var(--surface-3)] text-[var(--text)]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-1"><GlobeBadge w={18} /> Tots els països</span>
+                            {filterPais === "Tots els països" && <span>✓</span>}
+                          </button>
+                          <div className="h-px bg-[var(--border)] my-1" />
+                          {workedCountries.map((p) => (
+                            <button
+                              key={p}
+                              id={`filter-pais-${p}`}
+                              onClick={() => { setFilterPais(p); setPaisDropdownOpen(false); }}
+                              className={`w-full text-left h-[38px] px-3 rounded-[10px] mono text-[12.5px] flex items-center justify-between transition focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${
+                                filterPais === p
+                                  ? "bg-[var(--accent)] text-black font-bold"
+                                  : "hover:bg-[var(--surface-3)] text-[var(--muted)] hover:text-[var(--text)]"
+                              }`}
+                            >
+                              <span className="flex items-center gap-1 truncate">
+                                <FlagBadge pais={p} w={18} /> {p}
+                              </span>
+                              <span
+                                className={`h-5 min-w-[22px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                                  filterPais === p
+                                    ? "bg-black text-[var(--accent)]"
+                                    : "bg-[var(--surface-3)] border border-[var(--border)]"
+                                }`}
+                              >
+                                {cards.filter((c) => c.pais === p).length}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Filtre Mode (Primera opció: Tots els modes) */}
+                  <select
+                    value={filterMode}
+                    onChange={(e) => setFilterMode(e.target.value)}
+                    aria-label="Filtrar per mode"
+                    className="h-[42px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border)] mono text-[12.5px] font-medium text-[var(--text)] hover:border-[var(--border-2)] focus:outline-none focus:border-[var(--accent)] transition cursor-pointer"
+                  >
+                    <option value="Tots els modes">Tots els modes</option>
+                    {MODES_LIST.map((m) => (
+                      <option key={m} value={m}>{m}</option>
+                    ))}
+                  </select>
+
+                  {/* Filtre Banda MHz (Primera opció: Totes les bandes) */}
+                  <select
+                    value={filterBand}
+                    onChange={(e) => setFilterBand(e.target.value)}
+                    aria-label="Filtrar per banda"
+                    className="h-[42px] px-4 rounded-full bg-[var(--surface)] border border-[var(--border)] mono text-[12.5px] font-medium text-[var(--text)] hover:border-[var(--border-2)] focus:outline-none focus:border-[var(--accent)] transition cursor-pointer"
+                  >
+                    <option value="Totes les bandes">Totes les bandes</option>
+                    {BANDS_LIST.map((b) => (
+                      <option key={b} value={b}>{b} MHz</option>
+                    ))}
+                  </select>
+
+                  {/* Comptador i avís mode esborrar */}
+                  <div className="flex items-center gap-2 ml-auto">
+                    <span className="mono text-[11px] text-[var(--muted-2)]">
+                      {filteredCards.length} resultats {totalPages > 1 ? `· pàg ${page + 1}/${totalPages}` : ""}
+                    </span>
+                    {deleteMode && (
+                      <span className="mono text-[10px] px-2.5 py-1 rounded-full bg-[#FFD60A] text-black font-bold tracking-wide animate-pulse">
+                        MODE ESBORRAR ACTIU · clica X per sortir
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Graella de Targetes */}
+                {loading ? (
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className="h-[180px] rounded-[18px] bg-[var(--surface)] border border-[var(--border)] shimmer" />
+                    ))}
+                  </div>
+                ) : filteredCards.length === 0 ? (
+                  <div className="rounded-[18px] border border-dashed border-[var(--border-2)] bg-[var(--surface)] p-10 text-center">
+                    <div className="mx-auto w-[56px] h-[56px] rounded-full bg-[var(--surface-2)] flex items-center justify-center mono text-[22px]">
+                      ∅
+                    </div>
+                    <h3 className="mt-4 display font-bold text-[18px]">Cap QSL</h3>
+                    <p className="mono text-[13px] text-[var(--muted)] mt-1">
+                      Prova de canviar els filtres o afegeix-ne una a Escanejar
+                    </p>
+                  </div>
+                ) : (
+                  <Fragment>
+                    <div
+                      className="touch-pan-y select-none"
+                      onTouchStart={onTouchStart}
+                      onTouchMove={onTouchMove}
+                      onTouchEnd={onTouchEnd}
+                      onMouseDown={onMouseDown}
+                      onMouseUp={onMouseUp}
+                    >
+                      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {pagedCards.map((card, idx) => (
+                          <div
+                            key={card._recordId + idx}
+                            onClick={() => {
+                              if (isSwiping.current) return;
+                              setSelectedCard(card);
+                            }}
+                            className="group relative rounded-[18px] bg-[var(--surface)] border border-[var(--border)] overflow-hidden hover:border-[var(--border-2)] hover:translate-y-[-2px] transition-all cursor-pointer"
+                          >
+                            <div className="aspect-[1.6/1] w-full overflow-hidden bg-[var(--surface-2)] relative">
+                              {card.preview ? (
+                                <img
+                                  src={card.preview}
+                                  alt={card.indicatiu}
+                                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                                />
+                              ) : (
+                                <div className="w-full h-full qsl-pattern flex flex-col items-center justify-center relative gap-2">
+                                  <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] to-transparent" />
+                                  <div className="px-3 py-1.5 rounded-[12px] bg-[var(--surface-3)] border border-[var(--border)] mono font-bold text-[14px] text-[var(--text)]">
+                                    {card.indicatiu}
+                                  </div>
+                                  <div className="mono text-[10px] text-[var(--muted)] flex items-center">
+                                    <FlagBadge pais={card.pais} w={16} />
+                                    {card.pais}
+                                  </div>
+                                </div>
+                              )}
+
+                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition" />
+
+                              {deleteMode && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCardToDelete(card);
+                                  }}
+                                  aria-label={`Esborrar QSL ${card.indicatiu}`}
+                                  className="absolute top-2 right-2 h-[24px] w-[24px] rounded-full bg-black/85 backdrop-blur border border-white/15 flex items-center justify-center text-white hover:bg-[#FFD60A] hover:text-black transition shadow-[0_2px_8px_rgba(0,0,0,0.5)] z-[2]"
+                                >
+                                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                                    <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                                  </svg>
+                                </button>
+                              )}
+
+                              <div className="absolute bottom-2 right-2 h-7 w-7 rounded-full bg-black/70 backdrop-blur border border-white/10 flex items-center justify-center text-[12px] opacity-0 group-hover:opacity-100 transition">
+                                ⤢
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {filteredCards.length > PAGE_SIZE && (
+                      <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-[14px] bg-[var(--surface)] border border-[var(--border)] p-3">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setPage((p) => Math.max(0, p - 1))}
+                            disabled={page === 0}
+                            className="h-9 w-9 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center mono text-[14px] hover:bg-[var(--surface-3)] disabled:opacity-40 disabled:pointer-events-none transition"
+                          >
+                            ‹
+                          </button>
+                          <button
+                            onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                            disabled={page >= totalPages - 1}
+                            className="h-9 w-9 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center mono text-[14px] hover:bg-[var(--surface-3)] disabled:opacity-40 disabled:pointer-events-none transition"
+                          >
+                            ›
+                          </button>
+                          <span className="mono text-[11px] text-[var(--muted)] ml-2">
+                            Llisca per canviar pàgina
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="mono text-[11px] text-[var(--muted)]">
+                            {page * PAGE_SIZE + 1}-{Math.min(filteredCards.length, (page + 1) * PAGE_SIZE)} de {filteredCards.length}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {Array.from({ length: totalPages }).map((_, i) => (
+                              <button
+                                key={i}
+                                onClick={() => setPage(i)}
+                                className={`transition-all rounded-full ${
+                                  i === page
+                                    ? "w-6 h-2 bg-[var(--accent)] shadow-[0_0_8px_var(--accent-glow)]"
+                                    : "w-2 h-2 bg-[var(--border)] hover:bg-[var(--border-2)]"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </Fragment>
+                )}
+              </div>
+            )}
+
+            {/* 2. MAPA DXCC */}
+            {tab === "mapa" && (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="display font-bold text-[22px] tracking-tight">Mapa DXCC real</h2>
+                </div>
+
+                <div className="rounded-[20px] bg-[var(--surface)] border border-[var(--border)] overflow-hidden p-2">
+                  <DxccMap markers={mapMarkers} />
+                </div>
+
+                <div className="rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-4 sm:p-5">
+                  <div className="flex items-center justify-between mb-4 gap-3">
+                    <h3 className="mono text-[11px] tracking-[0.14em] text-[var(--muted-2)]">ELS TEUS PAÏSOS</h3>
+                    <span className="mono text-[11px] text-[var(--muted)] whitespace-nowrap">
+                      {countryGroups.length} països · {cards.length} QSL
+                    </span>
+                  </div>
+
+                  {countryGroups.length === 0 ? (
+                    <div className="mono text-[12px] text-[var(--muted)] text-center py-8">
+                      Encara no tens països. Afegeix QSLs a Escanejar.
+                    </div>
+                  ) : (
+                    <div className="flex gap-3 overflow-x-auto pb-3 pt-1 -mx-1 px-1 snap-x snap-mandatory scrollbar-hide">
+                      {countryGroups.map((g) => (
+                        <div
+                          key={g.pais}
+                          onClick={() => {
+                            setFilterPais(g.pais);
+                            setTab("colleccio");
+                          }}
+                          className="snap-start shrink-0 min-w-[152px] w-[152px] sm:min-w-[168px] sm:w-[168px] rounded-[14px] bg-[var(--surface-2)] border border-[var(--border)] p-3.5 hover:border-[var(--accent)] transition cursor-pointer select-none"
+                        >
+                          <div className="flex items-center gap-1 mono text-[13px] font-medium leading-tight">
+                            <FlagBadge pais={g.pais} w={20} />
+                            <span className="truncate">{g.pais}</span>
+                          </div>
+                          <div className="mt-[10px]">
+                            <span className="inline-flex h-[24px] min-w-[24px] px-[6px] rounded-full bg-[#FFD60A] text-black mono text-[12px] font-bold items-center justify-center leading-none shadow-[0_0_12px_rgba(255,214,10,0.35)]">
+                              {g.count}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 3. ESTADÍSTIQUES */}
+            {tab === "stats" && (
+              <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-6">
+                <div className="space-y-5">
+                  <div className="rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-6">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h3 className="display font-bold text-[20px] tracking-tight">Distribució per països</h3>
+                        <p className="mono text-[12px] text-[var(--muted)] mt-1">
+                          {cards.length} QSL • {countryGroups.length} països • ordre alfabètic • {totalAvailableCountries} disponibles
+                        </p>
+                      </div>
+                      <span className="h-8 w-8 rounded-full bg-[var(--accent)] text-black mono font-bold flex items-center justify-center text-[12px] shadow-[0_0_14px_var(--accent-glow)]">
+                        {countryGroups.length}
+                      </span>
+                    </div>
+
+                    <div className="mt-8 space-y-6">
+                      {statsDistribution.map((st) => (
+                        <div key={st.pais} className="group">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="h-10 w-10 rounded-[12px] bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center">
+                                <FlagBadge pais={st.pais} w={22} />
+                              </div>
+                              <div>
+                                <div className="mono font-bold text-[14px] flex items-center">
+                                  {st.pais}
+                                </div>
+                                <div className="mono text-[11px] text-[var(--muted)]">{st.count} QSL</div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="h-[28px] min-w-[28px] px-2 rounded-full bg-[var(--accent)] text-black mono text-[12px] font-bold flex items-center justify-center">
+                                {st.count}
+                              </span>
+                              <div className="text-right">
+                                <div className="mono font-bold text-[20px] tracking-tighter leading-none">{st.pct}%</div>
+                                <div className="mono text-[11px] text-[var(--muted)]">{st.count}/{cards.length}</div>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="mt-3 h-[12px] rounded-full bg-[var(--surface-2)] border border-[var(--border)] p-1 flex">
+                            <div className="h-full rounded-full bg-[var(--accent)] transition-all" style={{ width: `${st.pct}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                      {statsDistribution.length === 0 && (
+                        <div className="mono text-[13px] text-[var(--muted)]">Sense dades encara.</div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-6">
+                    <div className="flex items-center justify-between">
+                      <h4 className="mono text-[12px] tracking-widest text-[var(--muted-2)]">LLISTA DXCC</h4>
+                      <button
+                        onClick={() => setShowDxccList((v) => !v)}
+                        className="h-[36px] px-4 rounded-full bg-[var(--accent)] text-black mono text-[12px] font-bold tracking-wide shadow-[0_0_18px_var(--accent-glow)] hover:translate-y-[-1px] transition flex items-center gap-2"
+                      >
+                        {showDxccList ? "Amagar llista" : `Veure llista DXCC (${totalAvailableCountries})`}
+                        <span>{showDxccList ? "−" : "+"}</span>
+                      </button>
+                    </div>
+
+                    {!showDxccList ? (
+                      <div className="mt-6 rounded-[14px] bg-[var(--surface-2)] border border-dashed border-[var(--border)] p-5 text-center mono text-[12px] text-[var(--muted)]">
+                        Timeline amagat. Mostra {cards.length} QSL agrupades per país.
+                      </div>
+                    ) : (
+                      <div className="mt-6 relative pl-6 border-l border-[var(--border)] space-y-5">
+                        {countryGroups.flatMap((g) => g.list).map((c, idx) => (
+                          <div key={c._recordId + idx} className="relative">
+                            <div className="absolute -left-[29px] top-1 h-[12px] w-[12px] rounded-full border-2 border-[var(--accent)] bg-[var(--bg)]" />
+                            <div className="mono text-[13px] font-bold flex items-center flex-wrap gap-1.5">
+                              <FlagBadge pais={c.pais} w={18} />
+                              <span>{c.indicatiu}</span>
+                              <span className="text-[11px] font-normal text-[var(--muted)]">
+                                · {c.pais} {c.mode ? `· ${c.mode}` : ""} {c.banda ? `· ${c.banda} MHz` : ""}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="rounded-[20px] bg-[var(--accent)] text-black p-6 relative overflow-hidden">
+                    <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-black/10" />
+                    <div className="relative">
+                      <div className="mono text-[11px] tracking-widest font-bold opacity-60">OBJECTIU DXCC</div>
+                      <div className="display text-[28px] font-bold tracking-tighter leading-none mt-2">
+                        {countryGroups.length} / {totalAvailableCountries}
+                        <br />
+                        països
+                      </div>
+                      <div className="mt-4 h-[10px] rounded-full bg-black/15 p-1">
+                        <div
+                          className="h-full rounded-full bg-black transition-all"
+                          style={{ width: `${Math.round((countryGroups.length / totalAvailableCountries) * 100)}%` }}
+                        />
+                      </div>
+                      <p className="mono text-[12px] leading-[1.5] mt-3 opacity-80">
+                        Et falten {totalAvailableCountries - countryGroups.length} entitats per DXCC complet.
+                      </p>
+                      <button
+                        onClick={() => setShowDxccModal(true)}
+                        className="mt-4 h-9 px-4 rounded-full bg-black text-[var(--accent)] mono text-[12px] font-bold tracking-wide"
+                      >
+                        Veure {totalAvailableCountries} països
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5">
+                    <h4 className="display font-bold">Resum ràpid</h4>
+                    <p className="mono text-[12px] text-[var(--muted)] mt-1">
+                      {cards.length} QSL • {countryGroups.length} països
+                    </p>
+                    <div className="mt-4 space-y-2">
+                      {countryGroups.map((g) => (
+                        <div key={g.pais + "-resum"} className="flex items-center justify-between mono text-[12px]">
+                          <span className="flex items-center">
+                            <FlagBadge pais={g.pais} w={18} /> {g.pais}
+                          </span>
+                          <span className="h-5 min-w-[20px] px-1 rounded-full bg-[var(--accent)] text-black text-[10px] font-bold flex items-center justify-center">
+                            {g.count}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 4. ESCANEJAR CARPETA, MANUAL I CÒPIES DE SEGURETAT */}
+            {tab === "escanejar" && (
+              <div className="max-w-[620px] mx-auto space-y-6">
+                <div className="relative rounded-[22px] bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
+                  <div className="absolute inset-0 qsl-pattern opacity-[0.7]" />
+                  <div className="absolute -top-24 -right-24 w-[320px] h-[320px] bg-[var(--accent)] rounded-full blur-[110px] opacity-[0.12]" />
+
+                  <div className="relative p-6 sm:p-8 flex flex-col items-center text-center">
+                    <div className="mono text-[10px] tracking-[0.18em] text-[var(--muted-2)] mb-6 flex items-center gap-2">
+                      <img src={APP_ICON} alt="" className="w-[18px] h-[18px] rounded-[4px] object-contain" />
+                      ESCÀNER QSL · OCR · GEO PER INDICATIU
+                    </div>
+
+                    <div className="w-full max-w-[440px] space-y-4">
+                      {/* BOTÓ 1: ESCANEJA CARPETA (MANUAL) */}
+                      <button
+                        onClick={handleScanFolder}
+                        disabled={scanningFolder}
+                        className="group w-full h-[86px] rounded-[16px] bg-[#FFD60A] text-black shadow-[0_0_32px_rgba(255,214,10,0.35)] hover:shadow-[0_0_48px_rgba(255,214,10,0.5)] hover:translate-y-[-1px] transition-all"
+                        style={{ display: "grid", gridTemplateColumns: "56px 1fr", gap: "12px", alignItems: "center", paddingLeft: "20px", paddingRight: "16px" }}
+                      >
+                        <div className="rounded-full bg-black text-[#FFD60A] flex items-center justify-center shrink-0" style={{ width: "44px", height: "44px" }}>
+                          {scanningFolder ? (
+                            <span className="h-5 w-5 border-2 border-[#FFD60A]/30 border-t-[#FFD60A] rounded-full animate-spin" />
+                          ) : (
+                            <span className="mono font-bold text-[13px] tracking-widest text-[#FFD60A]">DIR</span>
+                          )}
+                        </div>
+                        <div className="text-left leading-[1.15]">
+                          <div className="mono font-bold tracking-wide text-[13.5px] uppercase text-black">
+                            {scanningFolder ? "ESCANEJANT CARPETA..." : "ESCANEJA CARPETA"}
+                          </div>
+                          <div className="mono text-[11px] text-black/70 mt-0.5 truncate">
+                            {folderName ? `📁 ${folderName} · clica per tornar a mirar` : "Mira les QSLs que hi ha a la carpeta"}
+                          </div>
+                        </div>
+                      </button>
+
+                      {/* Input ocult per navegadors sense showDirectoryPicker */}
+                      <input
+                        ref={fallbackFolderRef}
+                        type="file"
+                        multiple
+                        webkitdirectory=""
+                        directory=""
+                        onChange={handleFallbackFolder}
+                        className="hidden"
+                      />
+
+                      {/* Barra de progrés OCR si s'està executant */}
+                      {ocrStatus && (
+                        <div className="rounded-[10px] bg-[#1a1a1e] border border-[#FFD60A]/20 p-2.5 flex items-center gap-2 text-left">
+                          <span className="h-4 w-4 border-2 border-[#FFD60A]/30 border-t-[#FFD60A] rounded-full animate-spin shrink-0" />
+                          <div className="flex-1">
+                            <div className="mono text-[10px] text-white font-bold">
+                              Llegint indicatiu amb OCR... {ocrStatus.pct}%
+                            </div>
+                            <div className="mt-1 h-[4px] rounded-full bg-[var(--surface-3)] overflow-hidden">
+                              <div className="h-full bg-[#FFD60A] transition-all" style={{ width: `${ocrStatus.pct}%` }} />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* LLISTA D'ARXIUS ESCANEJATS DE LA CARPETA */}
+                      {folderFiles.length > 0 && (
+                        <div className="rounded-[14px] bg-[#0e0e10] border border-[var(--border)] overflow-hidden text-left animate-[slideInForm_0.22s_ease]">
+                          <div className="p-3 flex flex-wrap items-center justify-between border-b border-[var(--border)] bg-[var(--surface-2)] gap-2">
+                            <div className="mono text-[11px] text-white leading-tight">
+                              <div className="font-bold">📁 {folderName} ({folderFiles.length})</div>
+                              <div className="text-[10px] text-[var(--muted)] mt-0.5">
+                                {readyFolderCount} llestes · {pendingFolderCount - readyFolderCount} falten dades · {importedFolderCount} importades
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 items-center">
+                              <button
+                                onClick={importAllReadyFolderItems}
+                                disabled={readyFolderCount === 0}
+                                className="h-7 px-3 rounded-full bg-[var(--accent)] text-black mono text-[10px] font-bold disabled:opacity-40 hover:translate-y-[-1px] transition"
+                              >
+                                Importar ({readyFolderCount})
+                              </button>
+                              {importedFolderCount > 0 && (
+                                <button
+                                  onClick={clearImportedFromList}
+                                  className="h-7 px-3 rounded-full bg-[#232329] border border-[#FFD60A]/40 mono text-[10px] font-bold text-[#FFD60A] hover:bg-[#2c2c34] transition"
+                                >
+                                  Esborrar importades ({importedFolderCount})
+                                </button>
+                              )}
+                              <button
+                                onClick={clearAllFolderList}
+                                className="h-7 px-2.5 rounded-full bg-[#232329] border border-[#2A2A30] mono text-[10px] text-[var(--muted)] hover:text-white transition"
+                                title="Tancar llista"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+
+                                                    <div className="max-h-[420px] overflow-auto divide-y divide-[var(--border)]">
+                            {folderFiles.map((it) => {
+                              const ready = isFolderItemReady(it);
+                              return (
+                                <div key={it.fullKey} className="p-3 space-y-2.5 hover:bg-[var(--surface-2)]/60 transition">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-12 h-9 rounded-[6px] overflow-hidden bg-[var(--surface-3)] border border-[var(--border)] shrink-0 flex items-center justify-center">
+                                      {it.preview ? (
+                                        <img src={it.preview} alt={it.name} className="w-full h-full object-cover" />
+                                      ) : (
+                                        <span className="mono text-[9px] text-[var(--muted)]">QSL</span>
+                                      )}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <div className="mono text-[11px] font-bold truncate text-white" title={it.name}>
+                                        {it.name}
+                                      </div>
+                                      <div className="mono text-[9px] text-[var(--muted)]">
+                                        {it.size > 1024 ? `${(it.size / 1024).toFixed(0)} KB` : `${it.size} B`}
+                                      </div>
+                                    </div>
+                                    <div className="shrink-0">
+                                      {it.status === "importat" ? (
+                                        <span className="mono text-[9px] px-2.5 py-1 rounded-full font-bold bg-[#FFD60A] text-black">
+                                          ✓ Importat
+                                        </span>
+                                      ) : (
+                                        <button
+                                          onClick={() => importSingleFolderItem(it)}
+                                          disabled={!ready}
+                                          className="h-7 px-3 rounded-full bg-[#FFD60A] text-black mono text-[10px] font-bold disabled:opacity-35 hover:translate-y-[-1px] transition"
+                                        >
+                                          Importar
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {it.status !== "importat" && (
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
+                                      <div className="flex items-center gap-1">
+                                        <input
+                                          value={it.callsign}
+                                          onChange={(e) => updateFolderItem(it.fullKey, { callsign: e.target.value.toUpperCase() })}
+                                          placeholder="Indicatiu"
+                                          className={`w-full h-7 px-2 rounded-[8px] bg-[var(--surface-3)] border mono text-[10.5px] font-bold uppercase focus:outline-none ${
+                                            it.callsign ? "border-[var(--border)] text-white" : "border-[#FFD60A]/60 text-[#FFD60A]"
+                                          }`}
+                                        />
+                                        <button
+                                          onClick={() => runOcrForFolderItem(it)}
+                                          title="Llegir indicatiu amb OCR"
+                                          className="h-7 px-2 rounded-[8px] bg-[var(--surface-3)] border border-[var(--border)] mono text-[9px] text-[var(--accent)] hover:bg-[var(--border)] shrink-0"
+                                        >
+                                          OCR
+                                        </button>
+                                      </div>
+
+                                      <select
+                                        value={it.pais}
+                                        onChange={(e) => updateFolderItem(it.fullKey, { pais: e.target.value })}
+                                        className={`h-7 px-2 rounded-[8px] bg-[var(--surface-3)] border mono text-[10px] focus:outline-none ${
+                                          it.pais ? "border-[var(--border)] text-white" : "border-[#FFD60A]/60 text-[#FFD60A]"
+                                        }`}
+                                      >
+                                        <option value="">Tria país...</option>
+                                        {sortedCountries.map((c) => (
+                                          <option key={c.name + c.code} value={c.name}>{c.name}</option>
+                                        ))}
+                                      </select>
+
+                                      <select
+                                        value={it.mode}
+                                        onChange={(e) => updateFolderItem(it.fullKey, { mode: e.target.value })}
+                                        className={`h-7 px-2 rounded-[8px] bg-[var(--surface-3)] border mono text-[10px] focus:outline-none ${
+                                          it.mode ? "border-[var(--border)] text-white" : "border-[#FFD60A]/60 text-[#FFD60A]"
+                                        }`}
+                                      >
+                                        <option value="">Tria mode...</option>
+                                        {MODES_LIST.map((m) => (
+                                          <option key={m} value={m}>{m}</option>
+                                        ))}
+                                      </select>
+
+                                      <select
+                                        value={it.banda}
+                                        onChange={(e) => updateFolderItem(it.fullKey, { banda: e.target.value })}
+                                        className={`h-7 px-2 rounded-[8px] bg-[var(--surface-3)] border mono text-[10px] focus:outline-none ${
+                                          it.banda ? "border-[var(--border)] text-white" : "border-[#FFD60A]/60 text-[#FFD60A]"
+                                        }`}
+                                      >
+                                        <option value="">Tria banda...</option>
+                                        {BANDS_LIST.map((b) => (
+                                          <option key={b} value={b}>{b} MHz</option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* BOTÓ 2: AFEGIR QSL MANUALMENT */}
+                      <button
+                        onClick={() => setShowManualForm((s) => !s)}
+                        className="group w-full h-[86px] rounded-[16px] bg-[#FFD60A] text-black shadow-[0_0_32px_rgba(255,214,10,0.35)] hover:shadow-[0_0_48px_rgba(255,214,10,0.5)] hover:translate-y-[-1px] transition-all"
+                        style={{ display: "grid", gridTemplateColumns: "56px 1fr", gap: "12px", alignItems: "center", paddingLeft: "20px", paddingRight: "16px" }}
+                      >
+                        <div className="rounded-full bg-black text-[#FFD60A] flex items-center justify-center shrink-0" style={{ width: "44px", height: "44px" }}>
+                          <span className="mono font-bold text-[20px] leading-none text-[#FFD60A]">+</span>
+                        </div>
+                        <div className="text-left leading-[1.15]">
+                          <div className="mono font-bold tracking-wide text-[13.5px] uppercase text-black">
+                            AFEGIR QSL MANUALMENT
+                          </div>
+                          <div className="mono text-[11px] text-black/70 mt-0.5">
+                            Ex: EA3DQT CW 18.jpg omple tot sol
+                          </div>
+                        </div>
+                      </button>
+
+                      {/* BOTONS EXPORTAR / IMPORTAR JSON INTEGRATS */}
+                      <div className="pt-2 flex items-center justify-center gap-3">
+                        <button
+                          onClick={handleExportJson}
+                          className="flex-1 h-[44px] px-4 rounded-[14px] bg-[#FFD60A] text-black mono text-[12px] font-bold shadow-[0_0_18px_rgba(255,214,10,0.22)] hover:translate-y-[-1px] transition flex items-center justify-center gap-2"
+                        >
+                          <span>⬇</span> Exportar JSON
+                        </button>
+                        <button
+                          onClick={() => importJsonRef.current?.click()}
+                          className="flex-1 h-[44px] px-4 rounded-[14px] bg-[#19191e] text-[#FFD60A] border border-[#FFD60A]/40 mono text-[12px] font-bold hover:bg-[#232329] transition flex items-center justify-center gap-2"
+                        >
+                          <span>⬆</span> Importar JSON
+                        </button>
+                        <input
+                          ref={importJsonRef}
+                          type="file"
+                          accept=".json"
+                          onChange={handleImportJson}
+                          className="hidden"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* FORMULARI MANUAL DESPLEGABLE */}
+                {showManualForm && (
+                  <div className="rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-6 animate-[slideInForm_0.22s_ease]">
+                    <div className="flex items-center justify-between">
+                      <h3 className="display font-bold text-[18px] flex items-center gap-2">
+                        <img src={APP_ICON} alt="" className="w-[22px] h-[22px] rounded-[5px] object-contain" />
+                        Afegir QSL manualment
+                      </h3>
+                      <button
+                        onClick={() => {
+                          setShowManualForm(false);
+                          setManualPreview(null);
+                          setManualFile(null);
+                        }}
+                        className="h-8 w-8 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center text-[14px]"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="mt-5 space-y-4">
+                      <div>
+                        <label className="mono text-[10px] tracking-widest text-[var(--muted-2)]">
+                          IMATGE QSL · DES DEL TEU ORDINADOR
+                        </label>
+                        <div
+                          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                          onDragLeave={() => setDragging(false)}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            setDragging(false);
+                            const f = e.dataTransfer.files?.[0];
+                            if (f) handleManualFileSelect(f);
+                          }}
+                          onClick={() => manualInputRef.current?.click()}
+                          className={`mt-2 relative rounded-[16px] border-2 border-dashed p-4 transition cursor-pointer flex flex-col items-center justify-center gap-3 ${
+                            dragging
+                              ? "border-[var(--accent)] bg-[rgba(255,214,10,0.08)]"
+                              : "border-[var(--border-2)] bg-[var(--surface-2)] hover:border-[var(--border)] hover:bg-[var(--surface-3)]"
+                          }`}
+                        >
+                          <input
+                            ref={manualInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleManualFileSelect(f);
+                            }}
+                          />
+                          {manualPreview ? (
+                            <div className="w-full">
+                              <img src={manualPreview} alt="QSL preview" className="w-full max-h-[200px] object-contain rounded-[12px] bg-black" />
+                              <div className="mt-3 flex items-center justify-between">
+                                <span className="mono text-[11px] text-[var(--muted)] truncate">{manualFile?.name}</span>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setManualFile(null);
+                                    setManualPreview(null);
+                                    if (manualInputRef.current) manualInputRef.current.value = "";
+                                  }}
+                                  className="mono text-[11px] px-2.5 py-1 rounded-full bg-[var(--surface-3)] border border-[var(--border)] hover:bg-[var(--border)]"
+                                >
+                                  Treure
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <Fragment>
+                              <div className="h-12 w-12 rounded-full bg-[var(--surface-3)] border border-[var(--border)] flex items-center justify-center text-[22px]">
+                                🖼️
+                              </div>
+                              <div className="text-center">
+                                <div className="mono font-bold text-[13px]">Arrossega o selecciona QSL</div>
+                                <div className="mono text-[11px] text-[var(--muted)] mt-1">
+                                  Si el nom porta ex. "EA3DQT CW 18.jpg", omple tot sol
+                                </div>
+                              </div>
+                              <div className="h-8 px-4 rounded-full bg-[var(--text)] text-black mono text-[11px] font-bold flex items-center">
+                                Seleccionar fitxer
+                              </div>
+                            </Fragment>
+                          )}
+                        </div>
+                        {ocrNotice && (
+                          <div className="mt-2 rounded-[10px] bg-[#FFD60A]/15 border border-[#FFD60A]/30 px-3 py-2 mono text-[11px] text-[#FFD60A]">
+                            {ocrNotice}
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="mono text-[10px] tracking-widest text-[var(--muted-2)]">INDICATIU</label>
+                        <input
+                          value={manualCallsign}
+                          onChange={(e) => {
+                            const val = e.target.value.toUpperCase();
+                            setManualCallsign(val);
+                            const geo = detectCountryFromCallsign(val);
+                            if (geo) setManualPais(geo.pais);
+                          }}
+                          placeholder="EA3DQT"
+                          className="mt-1 w-full h-[46px] px-4 rounded-[14px] bg-[var(--surface-2)] border border-[var(--border)] mono text-[15px] font-bold tracking-wide focus:outline-none focus:border-[var(--accent)] transition uppercase"
+                        />
+                      </div>
+
+                      <div className="relative">
+                        <label className="mono text-[10px] tracking-widest text-[var(--muted-2)]">
+                          PAÍS · {totalAvailableCountries} DXCC · PICA LLETRA PER SALTAR
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setManualPaisOpen((o) => !o)}
+                          className="mt-1 w-full h-[46px] px-4 rounded-[14px] bg-[var(--surface-2)] border border-[var(--border)] mono text-[13.5px] flex items-center justify-between hover:border-[var(--border-2)] transition"
+                        >
+                          <span className="flex items-center gap-1">
+                            {manualPais ? (
+                              <Fragment>
+                                <FlagBadge pais={manualPais} w={20} /> {manualPais}
+                              </Fragment>
+                            ) : (
+                              <span className="text-[var(--muted)]">Tria país...</span>
+                            )}
+                          </span>
+                          <span className="text-[var(--muted)]">▼</span>
+                        </button>
+
+                        {manualPaisOpen && (
+                          <div
+                            ref={manualDropdownRef}
+                            tabIndex={0}
+                            onKeyDown={handleKeyJumpManual}
+                            className="absolute z-30 mt-2 w-full max-h-[300px] overflow-auto rounded-[16px] bg-[var(--surface-2)] border border-[var(--border)] shadow-[0_20px_60px_rgba(0,0,0,0.75)] outline-none"
+                          >
+                            <div className="p-1.5">
+                              {sortedCountries.map((c) => {
+                                const selected = manualPais === c.name;
+                                return (
+                                  <button
+                                    key={c.name + c.code}
+                                    id={`manual-pais-${c.name}`}
+                                    type="button"
+                                    onClick={() => { setManualPais(c.name); setManualPaisOpen(false); }}
+                                    className={`w-full text-left h-[40px] px-3 rounded-[10px] mono text-[13px] flex items-center justify-between transition ${
+                                      selected
+                                        ? "bg-[var(--accent)] text-black font-bold"
+                                        : "hover:bg-[var(--surface-3)] text-[var(--muted)] hover:text-[var(--text)]"
+                                    }`}
+                                  >
+                                    <span className="flex items-center gap-1">
+                                      <FlagBadge pais={c.name} w={20} /> {c.name}
+                                    </span>
+                                    {selected && <span>✓</span>}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="mono text-[10px] tracking-widest text-[var(--muted-2)]">MODE</label>
+                          <select
+                            value={manualMode}
+                            onChange={(e) => setManualMode(e.target.value)}
+                            className="mt-1 w-full h-[46px] px-4 rounded-[14px] bg-[var(--surface-2)] border border-[var(--border)] mono text-[13.5px] text-[var(--text)] focus:outline-none focus:border-[var(--accent)] transition"
+                          >
+                            <option value="">Tria mode...</option>
+                            {MODES_LIST.map((m) => (
+                              <option key={m} value={m}>{m}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="mono text-[10px] tracking-widest text-[var(--muted-2)]">BANDA (MHz)</label>
+                          <select
+                            value={manualBand}
+                            onChange={(e) => setManualBand(e.target.value)}
+                            className="mt-1 w-full h-[46px] px-4 rounded-[14px] bg-[var(--surface-2)] border border-[var(--border)] mono text-[13.5px] text-[var(--text)] focus:outline-none focus:border-[var(--accent)] transition"
+                          >
+                            <option value="">Tria banda...</option>
+                            {BANDS_LIST.map((b) => (
+                              <option key={b} value={b}>{b} MHz</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={handleSaveManual}
+                        disabled={savingManual || !manualCallsign || !manualPais || !manualMode || !manualBand}
+                        className="w-full h-[48px] rounded-full bg-[#FFD60A] text-black mono text-[13px] font-bold tracking-wide shadow-[0_0_24px_rgba(255,214,10,0.35)] hover:translate-y-[-1px] transition disabled:opacity-45 flex items-center justify-center gap-2"
+                      >
+                        {savingManual ? "Guardant..." : `💾 Guardar QSL ${manualPreview ? "+ imatge" : ""}`}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+          {/* MODAL AMPLIACIÓ DE TARGETA QSL */}
+          {selectedCard && (
+            <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 sm:p-8">
+              <div className="absolute inset-0 bg-black/80 backdrop-blur-[10px]" onClick={() => setSelectedCard(null)} />
+              <div className="relative w-full max-w-[860px] max-h-[92vh] rounded-[22px] bg-[var(--surface)] border border-[var(--border)] overflow-hidden shadow-[0_30px_80px_rgba(0,0,0,0.8)] flex flex-col animate-[slideUp_0.22s_ease]">
+                <div className="flex items-center justify-between p-4 border-b border-[var(--border)] bg-[var(--surface-2)]">
+                  <div className="flex items-center gap-3">
+                    <FlagBadge pais={selectedCard.pais} w={28} />
+                    <div>
+                      <div className="mono font-bold text-[16px] tracking-tight">{selectedCard.indicatiu}</div>
+                      <div className="mono text-[12px] text-[var(--muted)]">{selectedCard.pais}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {deleteMode && (
+                      <button
+                        onClick={() => setCardToDelete(selectedCard)}
+                        aria-label={`Esborrar QSL ${selectedCard.indicatiu}`}
+                        className="h-9 w-9 rounded-full bg-[var(--surface-3)] border border-[var(--border)] flex items-center justify-center hover:bg-[var(--accent)] hover:text-black transition"
+                        title="Esborrar QSL"
+                      >
+                        🗑
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setSelectedCard(null)}
+                      className="h-9 w-9 rounded-full bg-[var(--surface-3)] border border-[var(--border)] flex items-center justify-center hover:bg-[var(--border)] transition"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-auto bg-[#0e0e10] flex items-center justify-center p-3 sm:p-6">
+                  {selectedCard.preview ? (
+                    <img
+                      src={selectedCard.preview}
+                      alt={selectedCard.indicatiu}
+                      className="max-w-full max-h-[66vh] object-contain rounded-[12px] shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
+                    />
+                  ) : (
+                    <div className="w-full aspect-[1.6/1] max-w-[640px] rounded-[16px] bg-[var(--surface-2)] border border-[var(--border)] qsl-pattern flex flex-col items-center justify-center gap-3">
+                      <div className="h-20 w-20 rounded-[16px] bg-[var(--surface-3)] border border-[var(--border)] flex items-center justify-center mono font-bold text-[18px]">
+                        {selectedCard.indicatiu}
+                      </div>
+                      <div className="mono text-[12px] text-[var(--muted)] flex items-center">
+                        <FlagBadge pais={selectedCard.pais} w={20} /> {selectedCard.pais}
+                      </div>
+                      <div className="mono text-[10px] text-[var(--muted-2)]">Sense imatge pujada</div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-4 border-t border-[var(--border)] bg-[var(--surface-2)] flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="h-6 px-2.5 rounded-full bg-[var(--accent)] text-black mono text-[11px] font-bold flex items-center">
+                      <FlagBadge pais={selectedCard.pais} w={16} /> {selectedCard.pais}
+                    </span>
+                    <span className="mono text-[12px] font-bold">{selectedCard.indicatiu}</span>
+                  </div>
+                  <button
+                    onClick={() => setSelectedCard(null)}
+                    className="h-8 px-4 rounded-full bg-[var(--text)] text-black mono text-[11px] font-bold"
+                  >
+                    Tancar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL CONFIRMACIÓ ESBORRAR */}
+          {cardToDelete && (
+            <div className="fixed inset-0 z-[95] flex items-center justify-center p-4">
+              <div className="absolute inset-0 bg-black/75 backdrop-blur-[6px]" onClick={() => !deleting && setCardToDelete(null)} />
+              <div className="relative w-full max-w-[360px] rounded-[20px] bg-[var(--surface-2)] border border-[var(--border)] shadow-[0_24px_64px_rgba(0,0,0,0.7)] p-6 animate-[slideUp_0.2s_ease]">
+                <h3 className="display font-bold text-[18px] text-center">
+                  Esborrar QSL {cardToDelete.indicatiu}?
+                </h3>
+                <p className="mono text-[12px] text-[var(--muted)] text-center mt-2 leading-[1.5]">
+                  S'esborrarà <span className="text-[var(--text)] font-bold">{cardToDelete.indicatiu} · {cardToDelete.pais}</span> de la col·lecció, mapa i estadístiques.
+                </p>
+                <div className="mt-6 flex gap-2">
+                  <button
+                    onClick={() => setCardToDelete(null)}
+                    disabled={deleting}
+                    className="flex-1 h-[44px] rounded-full bg-[var(--surface-3)] border border-[var(--border)] mono text-[13px] font-bold hover:bg-[var(--border)] transition disabled:opacity-50"
+                  >
+                    Cancel·lar
+                  </button>
+                  <button
+                    onClick={confirmDeleteCard}
+                    disabled={deleting}
+                    className="flex-1 h-[44px] rounded-full bg-[#FFD60A] text-black mono text-[13px] font-bold shadow-[0_0_20px_rgba(255,214,10,0.35)] hover:translate-y-[-1px] transition disabled:opacity-70"
+                  >
+                    {deleting ? "Esborrant..." : "Sí, esborrar"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL LLISTA PAÏSOS DXCC */}
+          {showDxccModal && (
+            <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-6">
+              <div className="absolute inset-0 bg-black/70 backdrop-blur-[8px]" onClick={() => setShowDxccModal(false)} />
+              <div className="relative w-full sm:max-w-[560px] max-h-[88vh] sm:max-h-[78vh] rounded-t-[22px] sm:rounded-[22px] bg-[var(--surface)] border border-[var(--border)] shadow-[0_30px_80px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-[slideUp_0.24s_ease]">
+                <div className="p-5 border-b border-[var(--border)] flex items-center justify-between bg-[var(--surface-2)]">
+                  <div>
+                    <h3 className="display font-bold text-[18px]">{totalAvailableCountries} països DXCC</h3>
+                    <p className="mono text-[11px] text-[var(--muted)] mt-1">
+                      {countryGroups.length} / {totalAvailableCountries} treballats · {cards.length} QSL
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setShowDxccModal(false)}
+                    className="h-8 w-8 rounded-full bg-[var(--surface-3)] border border-[var(--border)] flex items-center justify-center"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-auto p-2">
+                  {sortedCountries.map((c) => {
+                    const worked = workedCountries.includes(c.name);
+                    const count = cards.filter((x) => x.pais === c.name).length;
+                    return (
+                      <div
+                        key={c.name + c.code}
+                        className={`flex items-center justify-between h-[46px] px-3 rounded-[12px] mono text-[13px] border mb-1 transition ${
+                          worked
+                            ? "bg-[rgba(255,214,10,0.08)] border-[var(--accent)]/30"
+                            : "bg-[var(--surface-2)] border-[var(--border)] opacity-80"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1">
+                          <FlagBadge pais={c.name} w={20} />
+                          <span className={worked ? "font-bold text-[var(--text)]" : "text-[var(--muted)]"}>
+                            {c.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {worked ? (
+                            <Fragment>
+                              <span className="h-6 min-w-[24px] px-1 rounded-full bg-[var(--accent)] text-black text-[11px] font-bold flex items-center justify-center">
+                                {count}
+                              </span>
+                              <span className="h-6 w-6 rounded-full bg-[var(--accent)] text-black flex items-center justify-center text-[12px] font-bold">
+                                ✓
+                              </span>
+                            </Fragment>
+                          ) : (
+                            <span className="h-6 w-6 rounded-full bg-[var(--surface-3)] border border-[var(--border)]" />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="p-3 border-t border-[var(--border)] bg-[var(--surface-2)] mono text-[11px] text-[var(--muted)] flex items-center justify-between">
+                  <span>Progrés DXCC: {Math.round((countryGroups.length / totalAvailableCountries) * 100)}%</span>
+                  <button
+                    onClick={() => setShowDxccModal(false)}
+                    className="h-8 px-4 rounded-full bg-[var(--text)] text-black font-bold"
+                  >
+                    Tancar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* BARRA INFERIOR MÒBIL */}
+          <div className="lg:hidden fixed bottom-0 left-0 right-0 z-20 border-t border-[var(--border)] bg-[rgba(10,10,11,0.92)] backdrop-blur-xl">
+            <div className="grid grid-cols-4 h-[64px]">
+              {[
+                { id: "colleccio", label: "Col·lecció", icon: "◫" },
+                { id: "mapa", label: "Mapa", icon: "◍" },
+                { id: "stats", label: "Stats", icon: "≡" },
+                { id: "escanejar", label: "Scan", icon: "◎" }
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`flex flex-col items-center justify-center gap-1 mono text-[10px] tracking-wide transition ${
+                    tab === t.id ? "text-[var(--accent)]" : "text-[var(--muted)]"
+                  }`}
+                >
+                  <span
+                    className={`h-6 w-6 rounded-full flex items-center justify-center text-[14px] ${
+                      tab === t.id ? "bg-[var(--accent)] text-black" : "bg-[var(--surface-2)]"
+                    }`}
+                  >
+                    {t.icon}
+                  </span>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* NOTIFICACIÓ FLOTANT (TOAST) */}
+          {toast && (
+            <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[95] px-4 py-3 rounded-full bg-[var(--text)] text-black mono text-[12px] font-medium shadow-[0_10px_30px_rgba(0,0,0,0.4)] flex items-center gap-2 animate-[toastIn_0.22s_ease] whitespace-nowrap">
+              <span className="h-5 w-5 rounded-full bg-[var(--accent)] text-black flex items-center justify-center text-[11px] font-bold">
+                ✓
+              </span>
+              {toast}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

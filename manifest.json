@@ -1,0 +1,19 @@
+{
+  "name": "QSL LOG · DX • 59 • QTH",
+  "short_name": "QSL LOG",
+  "description": "Llibre de guàrdia i col·lecció de targetes QSL per a radioaficionats",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
+  "orientation": "any",
+ "icons": [
+  {
+    "src": "./icon.png",
+    "sizes": "512x512",
+    "type": "image/png",
+    "purpose": "any maskable"
+  }
+]
+}
